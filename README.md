@@ -24,7 +24,8 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
 11. [Rückwege und Wiederherstellung](#11-rückwege-und-wiederherstellung)
 12. [Stolpersteine, die sicher auftreten](#12-stolpersteine-die-sicher-auftreten)
 13. [Fork-Test Xiaozhi (Ergebnis)](#13-fork-test-xiaozhi-ergebnis)
-14. [Dateien in diesem Repo](#14-dateien-in-diesem-repo)
+14. [Das Gesamtsystem: Jarvis, Gateway und die Geräte](docs/ecosystem.md)
+15. [Dateien in diesem Repo](#15-dateien-in-diesem-repo)
 
 ---
 
@@ -494,7 +495,7 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 
 ---
 
-## 14. Dateien in diesem Repo
+## 15. Dateien in diesem Repo
 
 | Datei | Inhalt |
 |---|---|
@@ -505,6 +506,7 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `config/state.example.json` | Beispiel für die Dot-Einstellungen |
 | `docs/host-services.md` | Wyoming-STT/TTS als systemd-Units, Testbefehle |
 | `docs/measurements.md` | Messaufbau und alle Zahlen |
+| `docs/ecosystem.md` | **Gesamtbild**: Gateway, Jarvis-Bridge, XiaoZhi-Geräte, Dot, Ports, Konfigurationsorte |
 
 ---
 
