@@ -1,0 +1,31 @@
+{
+  "brain": {
+    "mode": "direct",
+    "stt": "192.168.1.10:10302",
+    "tts": "192.168.1.10:10201",
+    "voice": "de_DE-kerstin-low",
+    "language": "de",
+    "llm": "http://192.168.1.10:18791/v1",
+    "model": "openclaw/voice",
+    "key": "CHANGE-ME-device-token",
+    "prompt": "Du bist Jarvis. Antworte kurz und auf Deutsch. Behaupte eine ausgefuehrte Aktion nur nach einem bestaetigten Werkzeugergebnis. Keine Markdown-Tabellen oder Emojis in gesprochenen Antworten."
+  },
+  "wake": {
+    "words": [
+      {
+        "id": "hey_jarvis",
+        "threshold": 0.85,
+        "tone": "chirp",
+        "effect": "Twinkle",
+        "delivery": "whole",
+        "follow_up": 0,
+        "buffer": 650,
+        "max_listen": 30,
+        "max_think": 90
+      }
+    ]
+  },
+  "speaker": {
+    "volume": 20
+  }
+}
