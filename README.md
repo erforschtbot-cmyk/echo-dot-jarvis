@@ -9,7 +9,7 @@ XiaoZhi-Geräte, ohne deren Bridge oder Konfiguration zu verändern.
 | | |
 |---|---|
 | Gerät | Echo Dot 2. Gen (2016), Codename `biscuit`, MediaTek MT8163 |
-| Seriennummer | `G090LF1174460658` |
+| Seriennummer | siehe Gerät (nicht veröffentlicht) |
 | Unlock | amonet-biscuit v2.0.1 (Bootloader entsperrt, TWRP) |
 | Basis | Fire OS 6.5.7.4 (NS6574/7623) in beiden System-Slots, nur als Kernel-/Treiberbasis |
 | Firmware | TECHO5 Dot **v1.0.91** (offizielles Release, Slot A) |
