@@ -113,9 +113,10 @@ entwickelt und auf dem Dot nicht zuverlässig (siehe Abschnitt „Fork-Test" im 
 Ein Agenten-Turn kostet 3–4 s (Modell, Werkzeuge, Antwort). Für „Schalte den Monitor aus"
 ist das unnötig. Deshalb:
 
-1. Das Relay prüft den Satz gegen ein enges Muster: `(schalte) [der/die/das] <Gerät> an|aus`.
-2. Passt er, ruft es `POST /tools/invoke` mit dem Smart-Home-Werkzeug auf – ohne Modell.
-3. Antwort: ein kurzes „Erledigt.", das der Dot sofort spricht.
+1. Das Relay gibt den Satz an `alexa-direct/smarthome_cli.py` – denselben Resolver, den die
+   XiaoZhi-Geräte nutzen.
+2. Der Resolver schreibt die Geräte-Datenpunkte direkt (kein Alexa-Umweg, kein Modell).
+3. Antwort: sein Bestätigungstext („Monitor geschaltet."), den der Dot sofort spricht.
 4. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
 
 Die Bridge macht dasselbe für ihre Geräte über einen Router im Gateway; der Dot hat seinen
