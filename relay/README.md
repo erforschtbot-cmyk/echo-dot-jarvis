@@ -49,3 +49,14 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
 * Der Fast-Path akzeptiert nur ganze Sätze der Form „(schalte) [der/die/das] <Gerät> an|aus"
   ohne Konjunktionen, Kommas oder Fragezeichen.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.
+
+## Latenzmessung
+
+`latency-trace.py` liest gleichzeitig das Daemon-Log des Dots (über SSH) und die
+Relay-Latenzdatei `~/.local/state/echo-dot-relay/latency.jsonl`, rechnet beide auf
+Wanduhr-Zeit um und zeigt nach Strg+C die Deltas je Stufe (Satzende → Anfrage →
+Tool-Aufruf → Antwort).
+
+```bash
+python3 latency-trace.py <dot-ip>
+```
