@@ -117,6 +117,8 @@ ist das unnötig. Deshalb:
    XiaoZhi-Geräte nutzen.
 2. Der Resolver schreibt die Geräte-Datenpunkte direkt (kein Alexa-Umweg, kein Modell).
 3. Antwort: sein Bestätigungstext („Monitor geschaltet."), den der Dot sofort spricht.
+4. Regeln, die über das reine Schalten hinausgehen (z. B. die Monitor-Zusatzszene), liegen
+   in `control.py` und wirken dadurch auf **jedem** Sprachweg gleich.
 4. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
 
 Die Bridge macht dasselbe für ihre Geräte über einen Router im Gateway; der Dot hat seinen
