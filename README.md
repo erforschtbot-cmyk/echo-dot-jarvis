@@ -291,8 +291,10 @@ Der Relay (`relay/server.py`):
 * prüft Client-IP **und** ein eigenes Geräte-Token
 * holt das Gateway-Token serverseitig aus der OpenClaw-Konfiguration
 * setzt Modell und Session fest (`openclaw/voice`, `user=echo-dot-<id>`)
-* **Fast-Path:** reine `… an/aus`-Sätze gehen an `/tools/invoke` (Tool `iobroker_alexa`),
-  ohne Agent. Alles andere geht an `/v1/chat/completions`.
+* **Fast-Path:** jeder Satz geht zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
+  – denselben, den die XiaoZhi-Geräte nutzen. Er schreibt die Geräte-Datenpunkte direkt
+  (kein Alexa-Umweg, kein Agent) und liefert den gesprochenen Bestätigungstext.
+  Nicht auflösbare Sätze gehen an `/v1/chat/completions`.
 * serialisiert Turns (ein Sprachbefehl gleichzeitig)
 
 ### 8.1 Konfiguration
