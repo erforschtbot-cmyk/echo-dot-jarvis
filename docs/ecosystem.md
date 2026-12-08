@@ -119,6 +119,8 @@ ist das unnötig. Deshalb:
 3. Antwort: sein Bestätigungstext („Monitor geschaltet."), den der Dot sofort spricht.
 4. Regeln, die über das reine Schalten hinausgehen (z. B. die Monitor-Zusatzszene), liegen
    in `control.py` und wirken dadurch auf **jedem** Sprachweg gleich.
+5. IR-Geräte (Monitor) lassen sich nicht über `powerState` schalten – dort geht ein
+   Alexa-Sprachbefehl (`Commands.textCommand`) raus, danach die Szene.
 4. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
 
 Die Bridge macht dasselbe für ihre Geräte über einen Router im Gateway; der Dot hat seinen
