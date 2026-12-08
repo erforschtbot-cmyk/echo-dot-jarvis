@@ -298,6 +298,10 @@ Der Relay (`relay/server.py`):
 * **Sonderregeln gehören in den Resolver**, nicht in ein Frontend: die Monitor-Zusatzszene
   (IR-Szene 2 s nach dem Schalten) liegt in `alexa-direct/control.py` und gilt damit für
   alle Sprachwege. Frontends dürfen keine eigenen Schaltregeln enthalten.
+* **IR-Geräte brauchen den Sprachbefehl:** Ein Schreiben auf `powerState` wird mit HTTP 200
+  angenommen, sendet aber keinen IR-Befehl (`ack=false`, physisch keine Wirkung). Für den
+  Monitor schreibt der Resolver deshalb `…Echo-Devices.<id>.Commands.textCommand`; danach
+  2 s Pause, dann die Ventilator-Szene.
 * serialisiert Turns (ein Sprachbefehl gleichzeitig)
 
 ### 8.1 Konfiguration
