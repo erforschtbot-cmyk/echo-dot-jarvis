@@ -6,8 +6,8 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 
 * nimmt OpenAI-kompatible `POST /v1/chat/completions` vom Dot an
 * prüft Client-IP und Geräte-Token
-* führt eindeutige `… an/aus`-Sätze direkt über das Gateway-Tool `iobroker_alexa` aus
-  (Fast-Path, kein LLM)
+* gibt jeden Satz zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
+  (Fast-Path, kein LLM, kein Alexa-Umweg) und spricht dessen Bestätigung
 * schickt alles andere als Agent-Turn an das Gateway (`openclaw/voice`)
 * gibt die Antwort im OpenAI-Format zurück, damit TECHO5 sie per TTS sprechen kann
 
@@ -46,8 +46,7 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
 
 * Nur privates LAN/Tailnet, niemals öffentlich erreichbar.
 * `device_token` ist ein eigenes Geheimnis, nicht das Gateway-Token.
-* Der Fast-Path akzeptiert nur ganze Sätze der Form „(schalte) [der/die/das] <Gerät> an|aus"
-  ohne Konjunktionen, Kommas oder Fragezeichen.
+* Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; alles andere geht an den Agenten.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.
 
 ## Latenzmessung
