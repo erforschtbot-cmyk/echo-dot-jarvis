@@ -295,6 +295,9 @@ Der Relay (`relay/server.py`):
   – denselben, den die XiaoZhi-Geräte nutzen. Er schreibt die Geräte-Datenpunkte direkt
   (kein Alexa-Umweg, kein Agent) und liefert den gesprochenen Bestätigungstext.
   Nicht auflösbare Sätze gehen an `/v1/chat/completions`.
+* **Sonderregeln gehören in den Resolver**, nicht in ein Frontend: die Monitor-Zusatzszene
+  (IR-Szene 2 s nach dem Schalten) liegt in `alexa-direct/control.py` und gilt damit für
+  alle Sprachwege. Frontends dürfen keine eigenen Schaltregeln enthalten.
 * serialisiert Turns (ein Sprachbefehl gleichzeitig)
 
 ### 8.1 Konfiguration
