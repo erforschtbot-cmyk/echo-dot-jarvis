@@ -20,8 +20,9 @@ oder bewusst eingerichtet werden. Fehlendes nicht erfinden.
 1. [Gesamtsystem](ecosystem.md): Rollen, Protokolle, Ports.
 2. Gerät wählen: [Show 5](echo-show-5.md) oder [Dot 2](../README.md).
 3. [Host-Dienste](host-services.md): STT/TTS einschließlich Wrapper und Paketen.
-4. [Relay](../relay/README.md): Auth, Gateway-Voraussetzungen, optionaler Fast-Path.
-5. [Messungen](measurements.md): keine kumulativen Zeitstempel addieren.
+4. [Bildkarten auf dem Show](show-mix.md): RSS/API, Rendern, `notify_picture`, systemd.
+5. [Relay](../relay/README.md): Auth, Gateway-Voraussetzungen, optionaler Fast-Path.
+6. [Messungen](measurements.md): keine kumulativen Zeitstempel addieren.
 
 ## Vor einer Aktion vom Betreiber ermitteln
 
@@ -47,6 +48,7 @@ Keine komplette `state.json` ersetzen; darin stecken weitere Einstellungen/Secre
 | Show 5 Gen 1 | Installer meldet v1.6.72 von Slot a; Standalone-Ersteinrichtung durch Nutzer |
 | Show Sprachdienste | STT 10302 / TTS 10201 / Relay 18791, Formular gespeichert und zurückgelesen |
 | Mehrgeräteverhalten | **Belegt:** beide senden, der zweite Agent-Turn bekommt Relay-429 (`voice turn already running`) und endet; Gewinner = zuerst am Relay, nicht Lautstärke. TECHO5-`nearest` ist vorhanden, aber ohne Hauswort inaktiv. |
+| Show-Bildkarten | **Belegt:** `notify_picture` zeigt 960×480 für 60 s, danach Uhr; Zeit wird ins PNG gerendert. Tippen schließt, keine Links. Dienst `echo-show-mix.service`, Quellen live, `seen.json` gegen Wiederholungen. |
 | Noch nicht belegt | finaler Show-Slotstatus `good` (die fünf Minuten wurden nicht als `slotctl`-Auszug gesichert) |
 
 Die offenen Punkte sind eine **Prüfliste**, kein Auftrag, am funktionierenden Aufbau
@@ -58,6 +60,7 @@ ungefragt Änderungen vorzunehmen. Dokumentationspflege ist kein Firmware-Update
 - Ein leeres Hauswort-Formular beweist keinen leeren gespeicherten Wert.
 - „Nur einer antwortet“ ist hier der Relay-429 des zweiten Turns; nicht als Nearest- oder Mikrofonbeweis werten.
 - Ein Transkript am Display ist kein Beweis für On-device-STT.
+- `notify_picture` ist kein Link und kein Widget: Tippen schließt nur. Die Uhrzeit ist eingebrannt und läuft nicht weiter.
 - Im direkten Modus wird PCM gepuffert und anschließend über Wyoming übertragen.
 - `spoken_ms` ist TTS-bereit, nicht exakt erster Ton oder Ende der Wiedergabe.
 - WSS ist Transport, keine Garantie für Protokollkompatibilität mit Realtime-APIs.

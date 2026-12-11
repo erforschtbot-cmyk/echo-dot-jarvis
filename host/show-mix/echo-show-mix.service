@@ -1,0 +1,21 @@
+[Unit]
+Description=Echo Show visual mix (5 min clock, 1 min card)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Pfade und IPs anpassen. ECHO_SHOW_HOST ist die Adresse, unter der der Show
+# den Host erreicht (nicht 127.0.0.1).
+Environment=ECHO_SHOW_IP=192.168.1.50
+Environment=ECHO_SHOW_HOST=192.168.1.10
+Environment=ECHO_SHOW_KEY=%h/echo-dot-install/techo5/backups/<SERIAL>/home-assistant.key
+Environment=ECHO_SHOW_MIX_PORT=18081
+Environment=ECHO_SHOW_MIX_GAP=300
+Environment=ECHO_SHOW_MIX_SECONDS=60
+ExecStart=%h/echo-dot-jarvis/.venv-show-mix/bin/python %h/echo-dot-jarvis/host/show-mix/mix.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

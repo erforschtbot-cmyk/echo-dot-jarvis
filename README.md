@@ -22,6 +22,8 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
   [gemeinsamer Aufbau und Entscheidungsweg](docs/jarvis-complete-from-zero.md).
 - **Nur Echos, aber Geräteverwaltung im Browser (`:8088`) gewünscht:**
   [Echo-only-Installer, Dateien, Gruppen und Tests](docs/smarthome-webui.md).
+- **Bildkarten auf dem Show (News, Film, Rezept, Wissen, alle 6 Minuten):**
+  [visueller Mix mit Bild, Text und Uhrzeit](docs/show-mix.md).
 
 Stand der Ergänzung: **2026-12-11**. Anleitungen enthalten ausdrücklich noch offene
 Abnahmeprüfungen statt unbestätigte Zustände als fertig auszugeben.
@@ -544,6 +546,10 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `docs/ai-handoff.md` | Einstieg und Grenzen für eine KI ohne Chatkontext |
 | `docs/jarvis-complete-from-zero.md` | Echos + XiaoZhi + OpenClaw von leerem Host/Gerät |
 | `docs/smarthome-webui.md` | Geräteverwaltung `:8088`, Echo-IDs, Räume und Gruppen |
+| `docs/show-mix.md` | Bildkarten alle 6 Minuten: Quellen, Rendern, `notify_picture`, systemd |
+| `host/show-mix/mix.py` | lauffähiger Bildkarten-Dienst (ohne Secrets) |
+| `host/show-mix/echo-show-mix.service` | systemd-User-Unit für den Bildkarten-Dienst |
+| `host/show-mix/requirements.txt` | Python-Pakete für den Bildkarten-Dienst |
 | `scripts/install-smarthome-panel.sh` | Echo-only-Installation des gepinnten Resolvers und Panels |
 | `host/wyoming_parakeet.py` | verwendeter STT-Wrapper, ohne Transkripttext im Standardlog |
 | `docs/ecosystem.md` | **Gesamtbild**: Gateway, Jarvis-Bridge, XiaoZhi-Geräte, Dot, Ports, Konfigurationsorte |
