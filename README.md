@@ -18,6 +18,10 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
   und [Relay](relay/README.md).
 - **Nachhören 3 Sekunden / unbegrenzt, Realtime und Geräte-Abstimmung:**
   [Erklärung und Nachweise](docs/echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte).
+- **Komplettes System von null – Echos, andere Jarvis-/XiaoZhi-Geräte, OpenClaw und Webseite:**
+  [gemeinsamer Aufbau und Entscheidungsweg](docs/jarvis-complete-from-zero.md).
+- **Nur Echos, aber Geräteverwaltung im Browser (`:8088`) gewünscht:**
+  [Echo-only-Installer, Dateien, Gruppen und Tests](docs/smarthome-webui.md).
 
 Stand der Ergänzung: **2026-12-11**. Anleitungen enthalten ausdrücklich noch offene
 Abnahmeprüfungen statt unbestätigte Zustände als fertig auszugeben.
@@ -538,6 +542,9 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `docs/measurements.md` | Messaufbau und alle Zahlen |
 | `docs/echo-show-5.md` | vollständiger CHECKERS-Installations- und Abnahmeweg |
 | `docs/ai-handoff.md` | Einstieg und Grenzen für eine KI ohne Chatkontext |
+| `docs/jarvis-complete-from-zero.md` | Echos + XiaoZhi + OpenClaw von leerem Host/Gerät |
+| `docs/smarthome-webui.md` | Geräteverwaltung `:8088`, Echo-IDs, Räume und Gruppen |
+| `scripts/install-smarthome-panel.sh` | Echo-only-Installation des gepinnten Resolvers und Panels |
 | `host/wyoming_parakeet.py` | verwendeter STT-Wrapper, ohne Transkripttext im Standardlog |
 | `docs/ecosystem.md` | **Gesamtbild**: Gateway, Jarvis-Bridge, XiaoZhi-Geräte, Dot, Ports, Konfigurationsorte |
 

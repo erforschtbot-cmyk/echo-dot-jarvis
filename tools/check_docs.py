@@ -4,12 +4,13 @@ import ast
 import json
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = [ROOT / 'README.md', ROOT / '.gitignore']
 for folder in ('config', 'docs', 'host', 'relay', 'tools'):
     PATHS += [p for p in (ROOT / folder).rglob('*')
-              if p.is_file() and p.suffix in ('.md', '.json', '.py', '.txt', '.service')
+              if p.is_file() and p.suffix in ('.md', '.json', '.py', '.sh', '.txt', '.service')
               and '__pycache__' not in p.parts]
 errors = []
 for path in sorted(PATHS):
@@ -17,6 +18,10 @@ for path in sorted(PATHS):
     name = str(path.relative_to(ROOT))
     if path.suffix == '.py':
         ast.parse(text, filename=name)
+    if path.suffix == '.sh':
+        checked = subprocess.run(['bash', '-n', str(path)], capture_output=True, text=True)
+        if checked.returncode:
+            errors.append(f'{name}: bash -n failed: {checked.stderr.strip()}')
     if path.suffix == '.json':
         json.loads(text)
     if path.suffix == '.md':

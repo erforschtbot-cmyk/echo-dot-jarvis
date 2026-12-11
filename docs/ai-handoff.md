@@ -7,13 +7,16 @@ Dieses Repository dokumentiert zwei TECHO5-Geräte als zusätzliche Jarvis-Endge
 Abhängigkeit. Die vorhandenen XiaoZhi-Geräte bleiben an ihrer eigenen Bridge.
 Der Repo-Name `echo-dot-jarvis` bleibt aus Kompatibilitätsgründen bestehen.
 
-Es ist kein universeller One-Click-Flasher und keine vollständig mitgelieferte
-Smart-Home-Installation. Firmware, Modelle, Zugangsdaten, Haus-/Gerätenamen,
+Es ist kein universeller One-Click-Flasher. Für Echo-only gibt es inzwischen einen gepinnten
+Installer für Resolver und Geräteverwaltungs-Webseite; die vollständige XiaoZhi-Firmware/Bridge
+bleibt im kanonischen XiaoZhi-Repo. Firmware, Modelle, Zugangsdaten, Haus-/Gerätenamen,
 ioBroker-Zuordnungen und der lokale Smart-Home-Resolver müssen separat vorhanden
 oder bewusst eingerichtet werden. Fehlendes nicht erfinden.
 
 ## Lesereihenfolge
 
+0. Bei einem Neuaufbau mit unklarer Geräteklasse zuerst
+   [das komplette Jarvis-System von null](jarvis-complete-from-zero.md) lesen.
 1. [Gesamtsystem](ecosystem.md): Rollen, Protokolle, Ports.
 2. Gerät wählen: [Show 5](echo-show-5.md) oder [Dot 2](../README.md).
 3. [Host-Dienste](host-services.md): STT/TTS einschließlich Wrapper und Paketen.

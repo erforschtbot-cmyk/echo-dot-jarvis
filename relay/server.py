@@ -49,7 +49,7 @@ def gateway_auth():
     return token, ctx
 
 
-def local_smarthome(text):
+def local_smarthome(text, assistant=None):
     """Resolve and execute a command with the shared local resolver.
 
     Returns (spoken_text, result) when it succeeded, else (None, result|None).
@@ -58,6 +58,11 @@ def local_smarthome(text):
         return None, None
     env = dict(os.environ)
     env['PYTHONPATH'] = SMARTHOME_DIR
+    # Optional stable assistant id for room/group commands such as "Licht an".
+    # The id is configured per client IP in proxy.json; no network address is
+    # exposed to the resolver as an identity by accident.
+    if assistant:
+        env['OPENCLAW_VOICE_DEVICE_ID'] = assistant
     started = time.time()
     lat('local_start')
     try:
@@ -137,7 +142,8 @@ class Handler(BaseHTTPRequestHandler):
                 text = m['content']
                 break
 
-        spoken, _ = local_smarthome(text)
+        assistant = (cfg.get('devices') or {}).get(self.client_address[0])
+        spoken, _ = local_smarthome(text, assistant=assistant)
         if spoken:
             logging.info('local smart-home command answered')
             return self.reply(200, self.completion(spoken))

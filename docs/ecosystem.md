@@ -164,3 +164,22 @@ Transport oder die Rechenzeit davor. Nearest-Nachweis: [Show, Abschnitt 9](echo-
 Beim Host-STT/TTS bleibt Audio im LAN. An einen externen Modellanbieter können
 Text und Werkzeugergebnisse gehen. Lokale Erkennung ist deshalb nicht gleichbedeutend
 mit einem vollständig cloudfreien Smart-Home-System.
+
+## Von null bauen und die Geräteverwaltung
+
+Die bisherige Systemübersicht erklärte den Betrieb, aber nicht vollständig, wie
+eine neue KI Host, Echo-only-Webseite und andere Jarvis-Geräte aufbaut. Der
+verbindende Einstieg ist jetzt [Jarvis von null](jarvis-complete-from-zero.md).
+
+Die Verwaltung unter `http://<HOST>:8088/` ist ein separater Python-Dienst,
+kein Teil des OpenClaw Control UI. Für reine Echo-Systeme installiert
+[`scripts/install-smarthome-panel.sh`](../scripts/install-smarthome-panel.sh)
+nur Resolver und Panel aus einem gepinnten kanonischen XiaoZhi-Stand. Für echte
+XiaoZhi-Geräte bleiben Firmware, Bridge und versionsgebundene OpenClaw-Integration
+im [kanonischen Repo](https://github.com/erforschtbot-cmyk/xiaozhi-openclaw-local-voice),
+damit nicht zwei Firmwarekopien auseinanderlaufen.
+
+Echo- und XiaoZhi-Assistenten können dieselbe Gruppen-/Raumkonfiguration nutzen.
+Dafür muss der Echo-Relay eine stabile ID aus `proxy.json.devices` als
+`OPENCLAW_VOICE_DEVICE_ID` an den Resolver geben. Die Webseite verwaltet diese
+Zuordnung; Mikrofon-Arbitration bleibt davon getrennt.

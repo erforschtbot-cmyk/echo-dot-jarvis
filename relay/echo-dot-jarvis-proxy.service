@@ -9,6 +9,8 @@ ExecStart=/usr/bin/python3 %h/echo-dot-jarvis/relay/server.py
 Restart=on-failure
 RestartSec=10
 UMask=0077
+Environment=JARVIS_SMARTHOME_DIR=%h/.local/share/alexa-direct
+Environment=JARVIS_SMARTHOME_PY=%h/.local/share/echo-jarvis-smarthome/.venv/bin/python
 NoNewPrivileges=true
 PrivateTmp=true
 

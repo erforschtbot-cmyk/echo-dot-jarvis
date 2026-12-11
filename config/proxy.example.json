@@ -1,6 +1,10 @@
 {
   "bind": "192.168.1.10",
   "port": 18791,
-  "allowed_ips": ["192.168.1.50"],
+  "allowed_ips": ["192.168.1.50", "192.168.1.51"],
+  "devices": {
+    "192.168.1.50": "echo-dot-office",
+    "192.168.1.51": "echo-show-office"
+  },
   "device_token": "CHANGE-ME-long-random-token"
 }

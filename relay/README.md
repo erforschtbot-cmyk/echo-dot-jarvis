@@ -19,10 +19,20 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 {
   "bind": "192.168.1.10",
   "port": 18791,
-  "allowed_ips": ["192.168.1.50"],
+  "allowed_ips": ["192.168.1.50", "192.168.1.51"],
+  "devices": {
+    "192.168.1.50": "echo-dot-office",
+    "192.168.1.51": "echo-show-office"
+  },
   "device_token": "<zufallstoken>"
 }
 ```
+
+`devices` ist optional. Es ordnet einer festen Echo-IP eine stabile
+Assistenten-ID zu. Der Relay reicht sie als `OPENCLAW_VOICE_DEVICE_ID` an den
+lokalen Resolver weiter; dadurch funktionieren raumlose Gruppenbefehle aus der
+[Geräteverwaltung](../docs/smarthome-webui.md). IP und ID müssen zur
+`room-map.json` passen.
 
 Das Gateway-Token wird **nicht** hier eingetragen: `server.py` liest es zur Laufzeit aus
 `~/.openclaw/openclaw.json` (inklusive Secret-Store-Verweis) und spricht das Gateway über
@@ -103,6 +113,15 @@ Geräte-Token lokal über den sicheren Einstellungsweg an die Geräte übertrage
 `%h/echo-dot-jarvis/relay/server.py`: tatsächlichen Checkout-Pfad einsetzen.
 Erst danach Unit installieren, `daemon-reload`, starten und Status/Logs prüfen.
 Eine bestehende Unit nicht vollständig durch das Beispiel ersetzen.
+
+### Fast-Path und Geräteverwaltung installieren
+
+Für ein reines Echo-System installiert
+[`scripts/install-smarthome-panel.sh`](../scripts/install-smarthome-panel.sh)
+den gepinnten Resolver, seine Python-Umgebung und die Webseite `:8088`. Die
+mitgelieferte Relay-Unit zeigt standardmäßig auf diese Umgebung. Wer bereits
+die vollständige XiaoZhi-Bridge installiert hat, setzt `JARVIS_SMARTHOME_PY`
+stattdessen auf deren venv und führt nicht beide Installer blind übereinander aus.
 
 ### Fast-Path ist optional und nicht vollständig mitgeliefert
 
