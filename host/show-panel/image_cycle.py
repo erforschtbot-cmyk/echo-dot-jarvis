@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Wall-clock image cycle for the TECHO5 thin panel.
+
+At every full five minutes (00, 05, 10, ...) it renders one RSS card, uploads
+it to the panel add-on as a JPEG, sends a full-screen canvas scene and opens
+the page. One minute later it closes the page, so the clock comes back.
+
+The Show stores no devices or content: the host renders the card and sends
+only the current page.
+"""
+import asyncio
+import base64
+import json
+import os
+import re
+import threading
+import time
+import urllib.request
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import aioesphomeapi
+import mix
+
+SHOW_IP = os.environ.get("ECHO_SHOW_IP", "")
+KEY = Path(os.environ.get("ECHO_SHOW_KEY", ""))
+PANEL = os.environ.get("ECHO_PANEL_URL", f"http://{SHOW_IP}:18090" if SHOW_IP else "")
+EVENT_PORT = int(os.environ.get("ECHO_PANEL_EVENT_PORT", "18091"))
+SECONDS = int(os.environ.get("ECHO_PANEL_SECONDS", "60"))
+IMAGE_NAME = "card"
+TMP = Path("/tmp/techo5-image-cycle")
+TMP.mkdir(parents=True, exist_ok=True)
+
+latest_text = "Der Text kommt vom Host."
+latest_scene = None
+latest_title = "Textansicht"
+
+
+def panel_post(path, obj):
+    req = urllib.request.Request(
+        PANEL + path,
+        data=json.dumps(obj).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.read()
+
+
+def render_scene():
+    return {
+        "on": "page",
+        "scene": {
+            "type": "canvas",
+            "image": IMAGE_NAME,
+            "slots": [
+                {
+                    "id": "slot_text",
+                    "box": [0.02, 0.02, 0.30, 0.18],
+                    "block": {
+                        "type": "button",
+                        "id": "text",
+                        "label": "Text lesen",
+                        "icon": "mdi:text-box",
+                    },
+                }
+            ],
+        },
+    }
+
+
+def text_scene():
+    return {
+        "on": "page",
+        "scene": {
+            "type": "list",
+            "sections": [
+                {
+                    "items": [
+                        {
+                            "type": "button",
+                            "id": "back",
+                            "label": "Zurück zum Bild",
+                            "icon": "mdi:arrow-left",
+                        },
+                        {"type": "text", "text": latest_title[:900], "size": "title"},
+                        *[
+                            {"type": "text", "text": p[:900]}
+                            for p in latest_text.split("\n\n")
+                            if p.strip()
+                        ],
+                    ]
+                }
+            ],
+        },
+    }
+
+
+def article_paragraphs(url):
+    if not url:
+        return []
+    try:
+        raw = mix.get(url).decode("utf-8", "replace")
+    except Exception:
+        return []
+    out = []
+    for m in re.finditer(r"<p[^>]*>(.*?)</p>", raw, re.S | re.I):
+        t = mix.clean(m.group(1))
+        low = t.lower()
+        if (
+            len(t) > 45
+            and t not in out
+            and not any(
+                x in low
+                for x in ("cookie", "datenschutz", "zustimmung", "newsletter", "abonnieren")
+            )
+        ):
+            out.append(t)
+        if len(out) >= 14:
+            break
+    return out
+
+
+def pick_card():
+    seen_path = mix.DIR / "seen.json"
+    try:
+        seen = set(json.loads(seen_path.read_text()))
+    except Exception:
+        seen = set()
+    mix.SEEN = seen
+    for _ in range(40):
+        import random
+
+        candidates = list(mix.SOURCES)
+        random.shuffle(candidates)
+        src = candidates[0]
+        try:
+            card = src()
+        except Exception:
+            continue
+        key = card.get("key") or (card["label"] + "|" + card["title"])
+        if key in seen:
+            continue
+        seen.add(key)
+        seen_path.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+        return card
+    seen.clear()
+    src = random.choice(mix.SOURCES)
+    card = src()
+    seen.add(card.get("key") or card["title"])
+    seen_path.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+    return card
+
+
+def image_jpeg():
+    from PIL import Image
+
+    src = mix.DIR / "mix.png"
+    dst = TMP / "card.jpg"
+    im = Image.open(src).convert("RGB")
+    for q in (86, 80, 74, 68, 62, 56):
+        im.save(dst, quality=q, optimize=True)
+        if dst.stat().st_size <= 256_000:
+            break
+    return dst.read_bytes()
+
+
+async def addon_command(command):
+    if not SHOW_IP or not os.environ.get("ECHO_SHOW_KEY"):
+        raise SystemExit("ECHO_SHOW_IP und ECHO_SHOW_KEY müssen gesetzt sein")
+    cli = aioesphomeapi.APIClient(
+        SHOW_IP, 6053, None, noise_psk=KEY.read_text().strip()
+    )
+    await cli.connect(login=True)
+    try:
+        _, services = await cli.list_entities_services()
+        svc = next(s for s in services if s.name == "addon_command")
+        await cli.execute_service(
+            svc, {"addon": "techo5-roompanel", "command": command, "args": ""}
+        )
+    finally:
+        await cli.disconnect()
+
+
+def publish(card):
+    global latest_text, latest_scene, latest_title
+    path = mix.render(card)
+    data = image_jpeg()
+    panel_post(
+        "/image",
+        {"name": IMAGE_NAME, "data": base64.b64encode(data).decode()},
+    )
+    scene = render_scene()
+    latest_scene = scene
+    latest_title = card.get("title") or "Textansicht"
+    paras = article_paragraphs(card.get("link", ""))
+    latest_text = "\n\n".join(
+        ([card["text"]] if card.get("text") else []) + paras
+    ) or "Kein Artikeltext verfügbar."
+    panel_post("/scene", scene)
+    print(datetime.now().isoformat(timespec="seconds"), card["label"], path, flush=True)
+
+
+class EventHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(n)
+        try:
+            d = json.loads(body)
+        except Exception:
+            d = {}
+        with open("/tmp/techo5-image-cycle/events.log", "a") as f:
+            f.write(json.dumps(d) + "\n")
+        try:
+            if d.get("type") == "touch" and d.get("id") == "text":
+                panel_post("/scene", text_scene())
+            elif d.get("type") == "touch" and d.get("id") == "back" and latest_scene:
+                panel_post("/scene", latest_scene)
+        except Exception as e:
+            print("event scene failed:", e, flush=True)
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *a):
+        pass
+
+
+def serve_events():
+    ThreadingHTTPServer(("0.0.0.0", EVENT_PORT), EventHandler).serve_forever()
+
+
+def next_boundary(now):
+    n = now.replace(second=0, microsecond=0)
+    # Starting a little after a boundary still shows that boundary's card.
+    if n.minute % 5 == 0 and now.second < SECONDS:
+        return now
+    add = (5 - n.minute % 5) % 5
+    if add == 0:
+        add = 5
+    return n + timedelta(minutes=add)
+
+
+async def main():
+    mix.DIR.mkdir(parents=True, exist_ok=True)
+    threading.Thread(target=serve_events, daemon=True).start()
+    print("image cycle ready; events on", EVENT_PORT, flush=True)
+    while True:
+        now = datetime.now()
+        nxt = next_boundary(now)
+        wait = (nxt - now).total_seconds()
+        if wait > 0:
+            await asyncio.sleep(wait)
+        try:
+            card = pick_card()
+            publish(card)
+            await addon_command("show")
+            await asyncio.sleep(SECONDS)
+            await addon_command("close")
+        except Exception as e:
+            print("cycle failed:", e, flush=True)
+            try:
+                await addon_command("close")
+            except Exception:
+                pass
+        # If publishing took a little, wait for the next boundary rather than drift.
+        now = datetime.now()
+        await asyncio.sleep(max(1, (next_boundary(now) - now).total_seconds()))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

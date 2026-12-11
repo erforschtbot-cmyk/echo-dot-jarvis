@@ -1,0 +1,19 @@
+{
+  "id": "techo5-roompanel",
+  "version": "0.4.0",
+  "name": "Raumpanel",
+  "author": "OpenClaw",
+  "arch": "arm64",
+  "uid": 30003,
+  "enabled": true,
+  "agreed": {
+    "ports": [{"proto": "tcp", "port": 18090, "why": "scene input from the host"}],
+    "root": false,
+    "capabilities": ["commands", "screen", "screen.full"],
+    "commands": ["show", "close"]
+  },
+  "agreed_at": "2026-12-11T22:15:00+01:00",
+  "installed_at": "2026-12-11T22:15:00+01:00",
+  "disk_mb": 10,
+  "requires": ["api1", "screen1", "page1", "look1"]
+}

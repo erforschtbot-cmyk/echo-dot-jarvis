@@ -1,0 +1,12 @@
+{
+  "id": "techo5-roompanel",
+  "version": "0.4.0",
+  "command": ["roompanel"],
+  "ports": [{"proto": "tcp", "port": 18090, "why": "scene input from the host"}],
+  "root": false,
+  "memory_mb": 28,
+  "api": 1,
+  "capabilities": ["commands", "screen", "screen.full"],
+  "commands": [{"name": "show"}, {"name": "close"}],
+  "looks": true
+}

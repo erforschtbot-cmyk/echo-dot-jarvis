@@ -1,0 +1,14 @@
+[Unit]
+Description=Echo Show ESPHome link keepalive (hides false no-HA status)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=ECHO_SHOW_IP=192.168.1.50
+Environment=ECHO_SHOW_KEY=%h/echo-dot-install/techo5/backups/<SERIAL>/home-assistant.key
+ExecStart=%h/.cache/echo-show-api-venv/bin/python %h/echo-dot-jarvis/host/show-panel/keepalive.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

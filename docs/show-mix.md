@@ -1,3 +1,5 @@
+> **Hinweis:** Dieser Text beschreibt den älteren Weg über `notify_picture` und den Browser. Der aktuelle, native Vollbild-Weg steht in [show-panel.md](show-panel.md).
+
 # Bildkarten auf dem Echo Show: News-, Film-, Rezept- und Wissensmix
 
 Diese Anleitung beschreibt die visuelle Serie, die auf einem TECHO5 Echo Show alle

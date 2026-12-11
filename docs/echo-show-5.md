@@ -456,7 +456,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [x] Follow-up am Show mit 10 s / 0 Runden geprüft; Verhalten und Log belegt.
 - [ ] Bei mehreren Geräten Abstimmung durch zeitgleiche Logs belegen.
 - [ ] Setup-Seite nach Abschluss sperren/schließen; Secrets nicht im Bericht ausgeben.
-- [ ] Optional: Bildkarten-Mix nach [eigener Anleitung](show-mix.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
+- [ ] Optional: Vollbildkarten nach [eigener Anleitung](show-panel.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
 
 Read-only auf bereits autorisierter USB-Konsole/SSH des **Shows**:
 
@@ -513,7 +513,7 @@ Darin insbesondere:
 - `echod/internal/feature/nearest/nearest.go` (Claims und Entscheidungslogs)
 - `echod/internal/feature/notify/notify.go` (`notify_picture`, `seconds`, `tag`)
 
-Bildkarten: [eigene Anleitung mit reproduzierbarem Skript](show-mix.md).
+Vollbildkarten: [Thin-Client-Anleitung mit reproduzierbarem Add-on](show-panel.md).
 
 Quellcode-Checkout und Release-Binary sind getrennte Pins. Bei einem anderen Release
 Verhalten erneut prüfen. Keine der hier dokumentierten Aussagen ersetzt die

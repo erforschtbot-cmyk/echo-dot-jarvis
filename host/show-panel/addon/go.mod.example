@@ -1,0 +1,8 @@
+module roompanel
+
+go 1.27.0
+
+require github.com/HuskerMinion/techo5/echod v0.0.0
+
+// Change this to the echod directory of your TECHO5 checkout.
+replace github.com/HuskerMinion/techo5/echod => /path/to/techo5/echod
