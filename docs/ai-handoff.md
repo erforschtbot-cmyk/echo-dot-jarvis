@@ -43,7 +43,7 @@ Keine komplette `state.json` ersetzen; darin stecken weitere Einstellungen/Secre
 | Dot 2 | TECHO5 Dot v1.0.91, direkter Sprachmodus; Nachhören 3/0 vom Nutzer bestätigt |
 | Show 5 Gen 1 | Installer meldet v1.6.72 von Slot a; Standalone-Ersteinrichtung durch Nutzer |
 | Show Sprachdienste | STT 10302 / TTS 10201 / Relay 18791, Formular gespeichert und zurückgelesen |
-| Mehrgeräteverhalten | Nutzer beobachtet: beide reagieren, nur Dot antwortet; Ursache nicht durch korrelierte Logs belegt |
+| Mehrgeräteverhalten | **Belegt:** beide senden, der zweite Agent-Turn bekommt Relay-429 (`voice turn already running`) und endet; Gewinner = zuerst am Relay, nicht Lautstärke. TECHO5-`nearest` ist vorhanden, aber ohne Hauswort inaktiv. |
 | Noch nicht belegt | finaler Show-Slotstatus `good`, SSH-Public-Key, Show-Follow-up 3/0, finale Wakeword-Konfiguration |
 
 Die offenen Punkte sind eine **Prüfliste**, kein Auftrag, am funktionierenden Aufbau
@@ -53,7 +53,7 @@ ungefragt Änderungen vorzunehmen. Dokumentationspflege ist kein Firmware-Update
 
 - Show-WLAN geht auch mit `tools/show-wifi.py` über USB; es ersetzt Netze und rebootet.
 - Ein leeres Hauswort-Formular beweist keinen leeren gespeicherten Wert.
-- „Nur einer antwortet“ allein beweist weder Nearest noch bessere Mikrofone.
+- „Nur einer antwortet“ ist hier der Relay-429 des zweiten Turns; nicht als Nearest- oder Mikrofonbeweis werten.
 - Ein Transkript am Display ist kein Beweis für On-device-STT.
 - Im direkten Modus wird PCM gepuffert und anschließend über Wyoming übertragen.
 - `spoken_ms` ist TTS-bereit, nicht exakt erster Ton oder Ende der Wiedergabe.

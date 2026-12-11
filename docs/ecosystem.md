@@ -129,7 +129,8 @@ ist das unnötig. Deshalb:
 
 Der historische Aufbau nutzt denselben lokalen Resolver für beide Wege. Dessen
 hausabhängige Gerätezuordnung ist nicht in diesem Repo enthalten. Der Relay ist
-keine Geräte-Arbitrierung; seine Agent-Sperre kann 429 zurückgeben. Details und
+keine Geräte-Arbitrierung; seine Agent-Sperre gibt dem zweiten Turn 429. Das ist
+im Test der Grund, warum bei zwei Echos nur eines antwortet – nicht TECHO5-`nearest`. Details und
 Grenzen stehen in [relay/README.md](../relay/README.md).
 
 ## Was „alles weiß" bedeutet – Checkliste für Neueinrichter

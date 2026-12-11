@@ -132,7 +132,13 @@ Eine früher im Beispiel hart codierte reale Seriennummer wurde entfernt; diese
 Repo-Korrektur ist **nicht** automatisch auf einen laufenden Dienst ausgerollt.
 
 Der Semaphore schützt nur den Agent-Pfad; der Resolver läuft davor. Ein zweiter
-Agent-Turn bekommt **429** statt einer Warteschlange. Der Relay ist keine
+Agent-Turn bekommt **429** statt einer Warteschlange. **Belegter Effekt bei zwei
+Echos:** Beide hören das Wakeword, beide senden; der zweite Request erhält 429 und
+das Gerät beendet seinen Turn (Dot-Log: `pipeline error ... 429 Too Many Requests:
+"voice turn already running"`). Das sieht wie „das schlechter hörende Gerät geht aus“
+aus, ist aber die Reihenfolge am Relay. Bei Schaltbefehlen kann der Resolver vor der
+Sperre auf **beiden** Geräten ausgeführt werden – Doppelaktionen durch Zustandsprüfung
+vermeiden. Der Relay ist keine
 Nearest-Device-Arbitrierung und verhindert nicht alle doppelten Smart-Home-Aktionen.
 Bei echten Aktionsfehlern/Timeouts nicht blind wiederholen: eine Aktion könnte
 bereits ausgeführt sein. Zustand prüfen, um Doppelschaltungen zu vermeiden.

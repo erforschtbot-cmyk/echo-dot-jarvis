@@ -349,29 +349,64 @@ Für Nachhören wie im getesteten Dot-Dialog:
 noch nicht verifiziert.** Eine KI darf daraus keinen bereits erledigten Schritt machen.
 „Danke“ als garantierter Abbruch ist nicht belegt; das nicht als feste Regel versprechen.
 
-### „Wer am besten hört, antwortet“
+### „Wer am besten hört, antwortet“ – zwei verschiedene Dinge
 
-Beobachtet: beide Geräte reagierten, der Show zeigte Text und ging in Standby,
-der Dot antwortete. Das ist mit einer Geräte-Abstimmung vereinbar, **beweist aber
-nicht allein deren genaue Ursache**. Auch ein konkurrierender Relay-Turn/Fehler
-kann eine Antwort verhindern.
+Hier wurden zwei Mechanismen vermischt. Nur einer war im beobachteten Test aktiv.
 
-Im geprüften TECHO5-Code heißt die Funktion `nearest`. Sie braucht passende
-Peers, aktivierte Funktion, gemeinsames Hauswort und passende Wakeword-Claims.
-Ohne Hauswort „fails open“: jedes Gerät darf allein antworten. Ein **leeres
-Passwortfeld auf der Webseite ist kein Beweis** für einen leeren gespeicherten Wert.
+**1. TECHO5 `nearest` (Firmware).** Die Funktion ist in TECHO5 eingebaut
+(`echod/internal/feature/nearest/`), standardmäßig **an** (`Nearest.Off=false`) und
+braucht kein Setup. Sie vergleicht Wake-Claims benachbarter Geräte und lässt das
+deutlichste antworten. Sie ist aber **wirkungslos ohne gemeinsames Hauswort** –
+der Code „fails open“, dann antwortet jedes Gerät für sich. Beleg vom Dot:
 
-Für belastbaren Nachweis die Logs beider Geräte desselben Tests abgleichen:
-`nearest device: answering`, `nearest device: another heard it better`,
-`nearest device: another had already answered`, `answered_elsewhere`; dazu
-Relay-Status (insbesondere 429) prüfen. Einzelnes `answered_elsewhere` ohne Kontext
-nicht pauschal als vollständigen Nearest-Nachweis behandeln.
-Nicht aus „mehr Mikrofone“ auf den Gewinner schließen; der Code bewertet Claims.
-Ein angezeigtes echtes Transkript passt auch nicht zur pauschalen Behauptung
-„das unterlegene Gerät hat garantiert keinerlei STT benutzt“.
+```text
+restored what=nearest_device_answers using=true
+nearest device answers is on, but does nothing until this device has a house word
+nearest device: answering at once, no house word
+```
 
-Im vorhandenen funktionierenden Aufbau **nichts ungefragt umstellen**. Diese
-Dokumentation veröffentlicht weder Hauswort noch unbestätigte Peer-Konfiguration.
+Deshalb ist die Funktion vorhanden, aber in diesem Aufbau **nicht der Auslöser**
+des beobachteten Standby-Gehens.
+
+**2. Relay-Sperre (dieses Projekt).** Der Relay erlaubt nur **einen Agenten-Turn
+gleichzeitig** (`lock = threading.BoundedSemaphore(1)`); der zweite bekommt sofort
+HTTP **429**. Genau das war im Test zu sehen. Dot-Log:
+
+```text
+heard slot=1 text="Erzähle einen Witz."
+pipeline error slot=1 code=intent-failed
+  message="llm: 429 Too Many Requests: {\"error\": \"voice turn already running\"}"
+turn ended was=thinking slot=1 why=failed
+```
+
+Relay-Log derselben Sekunden:
+
+```text
+09:38:58 request / local_start
+09:38:58 request / local_start     ← beide Geräte
+09:38:59 reply 429                 ← Verlierer
+09:39:02 reply 200                 ← Gewinner
+```
+
+Der Gewinner ist also **wer zuerst am Relay ist**, nicht wer lauter gehört hat.
+Nähe zum Gerät korreliert oft damit (klareres Audio → schnellerer Turn), ist aber
+keine Lautstärke-Abstimmung. Das erklärt den beobachteten Effekt vollständig, ohne
+`nearest` zu benötigen.
+
+**Wichtig:** Der lokale Smart-Home-Resolver läuft **vor** der Sperre. Bei einem
+Schaltbefehl können daher **beide** Geräte dieselbe Aktion ausführen, bevor eines
+429 bekommt. Bei echten Aktionen Zustand prüfen und Doppelschaltung vermeiden.
+
+**Optionen, bewusst gewählt:**
+
+- So lassen: erster Turn gewinnt; der zweite endet mit 429.
+- Echtes `nearest`: auf **beiden** Geräten dasselbe Hauswort setzen (exakt gleiche
+  Schreibweise), dann Claims signieren/vergleichen; Logs zeigen
+  `nearest device: answering` / `another heard it better`.
+- Getrennte Relays/Geräte-Tokens und eigene User-IDs: Codeänderung, nicht nur Setting.
+
+Im vorhandenen Aufbau nichts ungefragt umstellen. Diese Dokumentation veröffentlicht
+weder Hauswort noch unbestätigte Peer-Konfiguration.
 
 ## 10. Abnahme – erst dann „fertig“
 
