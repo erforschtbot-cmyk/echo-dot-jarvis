@@ -1,0 +1,21 @@
+[Unit]
+Description=Echo Show device page (full-screen native device info after a switch)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace the example addresses and the serial path.
+Environment=ECHO_SHOW_IP=192.168.1.50
+Environment=ECHO_SHOW_KEY=%h/echo-dot-install/techo5/backups/<SERIAL>/home-assistant.key
+Environment=ECHO_PANEL_URL=http://192.168.1.50:18090
+Environment=ECHO_DEVICE_API=http://127.0.0.1:8088/api/devices
+Environment=ECHO_DEVICE_EVENT_PORT=18094
+Environment=ECHO_DEVICE_SECONDS=60
+Environment=IOBROKER_URL=http://192.168.1.10:8087
+ExecStart=%h/.cache/echo-show-api-venv/bin/python %h/echo-dot-jarvis/host/show-panel/device_show.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

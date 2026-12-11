@@ -49,6 +49,7 @@ Keine komplette `state.json` ersetzen; darin stecken weitere Einstellungen/Secre
 | Show Sprachdienste | STT 10302 / TTS 10201 / Relay 18791, Formular gespeichert und zurückgelesen |
 | Mehrgeräteverhalten | **Belegt:** beide senden, der zweite Agent-Turn bekommt Relay-429 (`voice turn already running`) und endet; Gewinner = zuerst am Relay, nicht Lautstärke. TECHO5-`nearest` ist vorhanden, aber ohne Hauswort inaktiv. |
 | Show-Bildkarten | **Belegt:** eigener `screen`/`screen.full`-Thin-Client `techo5-roompanel`; Host schickt Canvas-Vollbild und Textseite, Show sendet Touch zurück. 5-Minuten-Raster, 60 s sichtbar, danach Uhr. Kein HA, kein Browser. |
+| Show-Gerätebedienfeld | **Belegt:** `device_show.py` liest `/api/devices`, schickt fullscreen Szene nach erfolgreichem Schalten. Licht: Toggle, Dimmer, Farb-Presets; Monitor: Ein/Aus; 60 s; pausiert Bildzyklus per Hold-Datei. |
 | Noch nicht belegt | finaler Show-Slotstatus `good` (die fünf Minuten wurden nicht als `slotctl`-Auszug gesichert) |
 
 Die offenen Punkte sind eine **Prüfliste**, kein Auftrag, am funktionierenden Aufbau

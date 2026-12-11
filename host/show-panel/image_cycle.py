@@ -31,6 +31,8 @@ SECONDS = int(os.environ.get("ECHO_PANEL_SECONDS", "60"))
 IMAGE_NAME = "card"
 TMP = Path("/tmp/techo5-image-cycle")
 TMP.mkdir(parents=True, exist_ok=True)
+DEVICE_HOLD = TMP / "device-hold"
+DEVICE_EVENT = os.environ.get("ECHO_DEVICE_EVENT", "http://127.0.0.1:18094/event")
 
 latest_text = "Der Text kommt vom Host."
 latest_scene = None
@@ -67,7 +69,7 @@ def render_scene():
             "slots": [
                 {
                     "id": "slot_text",
-                    "box": [0.02, 0.02, 0.30, 0.18],
+                    "box": [0.02, 0.09, 0.30, 0.18],
                     "block": {
                         "type": "button",
                         "id": "text",
@@ -224,6 +226,24 @@ class EventHandler(BaseHTTPRequestHandler):
         with open("/tmp/techo5-image-cycle/events.log", "a") as f:
             f.write(json.dumps(d) + "\n")
         try:
+            eid = str(d.get("id") or "")
+            forward = (
+                d.get("type") == "touch" and (eid == "device_toggle" or eid.startswith("color_"))
+            ) or (
+                d.get("type") == "change" and eid in ("light", "dim", "setpoint")
+            )
+            if forward:
+                req = urllib.request.Request(
+                    DEVICE_EVENT,
+                    data=json.dumps(d).encode(),
+                    method="POST",
+                    headers={"Content-Type": "application/json"},
+                )
+                urllib.request.urlopen(req, timeout=2).close()
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+                return
             if d.get("type") == "touch" and d.get("id") == "text":
                 panel_post("/scene", text_scene())
                 with state_lock:
@@ -273,6 +293,8 @@ async def main():
         wait = (nxt - now).total_seconds()
         if wait > 0:
             await asyncio.sleep(wait)
+        while DEVICE_HOLD.exists():
+            await asyncio.sleep(1)
         try:
             card = pick_card()
             publish(card)
@@ -286,7 +308,7 @@ async def main():
             await addon_command("show")
             while True:
                 with state_lock:
-                    paused = text_open.is_set()
+                    paused = text_open.is_set() or DEVICE_HOLD.exists()
                     left = deadline - time.monotonic()
                     pause_len = time.monotonic() - pause_started if paused else 0.0
                 if paused:

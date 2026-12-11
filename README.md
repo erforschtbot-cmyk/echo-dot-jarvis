@@ -550,6 +550,9 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `host/show-panel/mix.py` | Quellen, Rendern und Zeit-Badge für den Bildzyklus |
 | `host/show-panel/image_cycle.py` | Host-Dienst: 5-Minuten-Takt, Bild-Upload, Szene, Textseite |
 | `host/show-panel/keepalive.py` | ESPHome-Verbindung gegen falschen „kein HA“-Hinweis |
+| `host/show-panel/device_show.py` | fullscreen Gerätebedienfeld nach einem Schaltbefehl |
+| `host/show-panel/echo-show-device.service` | systemd-User-Unit für das Gerätebedienfeld |
+| `host/show-panel/smarthome-hook.md` | Hook im bestehenden `smarthome_cli.py` |
 | `host/show-panel/addon/` | Go-Quellcode und Manifest des nativen Show-Add-ons |
 | `host/show-panel/echo-show-image-cycle.service` | systemd-User-Unit für den Bildzyklus |
 | `host/show-panel/echo-show-link-keepalive.service` | systemd-User-Unit für den Keepalive |

@@ -53,6 +53,9 @@ welcher Text“ liegt ausschließlich auf dem Host.
 | `host/show-panel/image_cycle.py` | Host-Dienst: 5-Minuten-Takt, Bild, Szene, Textseite |
 | `host/show-panel/mix.py` | Quellen, Rendern, Zeit-Badge; wird von `image_cycle.py` importiert |
 | `host/show-panel/keepalive.py` | hält eine ESPHome-Verbindung; verhindert den falschen „KEIN HOME ASSISTANT“-Hinweis |
+| `host/show-panel/device_show.py` | Gerätebedienfeld nach einem Schaltbefehl |
+| `host/show-panel/smarthome-hook.md` | Hook im bestehenden `smarthome_cli.py` |
+| `host/show-panel/echo-show-device.service` | systemd-User-Unit für das Gerätebedienfeld |
 | `host/show-panel/requirements.txt` | Python-Pakete |
 | `host/show-panel/addon/main.go` | Quellcode des nativen Show-Add-ons |
 | `host/show-panel/addon/addon.json` | Manifest des Add-ons |
@@ -183,6 +186,7 @@ Umgebungsvariablen und Dienst (Beispielwerte ersetzen):
 mkdir -p "$HOME/.config/systemd/user"
 cp host/show-panel/echo-show-image-cycle.service "$HOME/.config/systemd/user/"
 cp host/show-panel/echo-show-link-keepalive.service "$HOME/.config/systemd/user/"
+cp host/show-panel/echo-show-device.service "$HOME/.config/systemd/user/"
 ```
 
 In beiden Units ersetzen:
@@ -198,6 +202,7 @@ Aktivieren:
 systemctl --user daemon-reload
 systemctl --user enable --now echo-show-image-cycle.service
 systemctl --user enable --now echo-show-link-keepalive.service
+systemctl --user enable --now echo-show-device.service
 loginctl enable-linger "$USER"
 ```
 
@@ -279,7 +284,88 @@ Textseite:
 - Solange die Textseite offen ist, wird die Bildseite nicht automatisch geschlossen.
 - Nach 10 Minuten ohne „Zurück“ schließt der Host die Seite trotzdem.
 
-## 8. Bilder: Grenzen
+## 8. Gerätebedienfeld nach einem Sprachbefehl
+
+Nach einem erfolgreichen Schaltbefehl zeigt der Show eine native Geräteseite:
+fullscreen, 60 Sekunden, danach wieder Uhr. Der Bildzyklus pausiert so lange.
+
+### Quelle
+
+`device_show.py` liest `http://127.0.0.1:8088/api/devices`. Darin stehen je Gerät:
+
+- `name`, `id`, `baseName`
+- `caps` und `capTargets`
+- `target`, `room`, `manufacturer`
+- `units`
+
+Die eigentlichen Werte werden über die ioBroker-Simple-API gelesen und
+geschrieben:
+
+```text
+http://<IOBROKER>:8087/getPlainValue/<datenpunkt>
+http://<IOBROKER>:8087/set/<datenpunkt>?value=<wert>
+```
+
+### Typen und Bedienung
+
+| Typ | Anzeige |
+|---|---|
+| Licht (`brightness`, `color`, `colortemp`) | Toggle, Helligkeits-Stepper, Farb-Presets Warm/Neutral/Kalt/Rot/Gelb/Blau |
+| Schalter/Steckdose (`onoff`) | Toggle, Status |
+| Klima/Heizung (`setpoint`) | Toggle, Sollwert-Stepper 10–30 °C |
+| Monitor/TV | Status, Ein/Aus-Button |
+| Sonstiges | Name, Typ, Raum, Status |
+
+Farb-Presets setzen den `color`-Datenpunkt als Hex-Wert. Die Helligkeit geht auf
+`brightness`, Ein/Aus auf `onoff`. Bei einem echten Farbkreis bräuchte es ein
+`panel`-Add-on; hier sind es Presets.
+
+### Auslöser
+
+Der bestehende Resolver ruft `smarthome_cli.py` auf. Dort wird das Ergebnis vor
+der JSON-Ausgabe **synchron** an `http://127.0.0.1:18094/show` geschickt:
+
+```python
+display_url = os.environ.get("DEVICE_DISPLAY_URL", "http://127.0.0.1:18094/show")
+if display_url and out.get("ok") and not dry and not out.get("query") and out.get("device"):
+    # POST out as JSON, timeout 1.5 s
+```
+
+Kein Daemon-Thread: Der Prozess endet sofort nach dem JSON; ein Thread würde den
+POST nicht mehr abschicken. Details: [`smarthome-hook.md`](../host/show-panel/smarthome-hook.md).
+
+### Toggle und Slider
+
+Touch-Events der Geräteseite kommen am Bildzyklus-Port `18091` an. Der
+Bildzyklus leitet `light`, `dim`, `setpoint`, `device_toggle` und `color_*` an
+`http://127.0.0.1:18094/event` weiter. Der Geräte-Dienst schreibt den
+ioBroker-Datenpunkt und schickt die aktualisierte Szene.
+
+### Bildzyklus
+
+`device_show.py` setzt vor dem Öffnen:
+
+```text
+/tmp/techo5-image-cycle/device-hold
+```
+
+`image_cycle.py` wartet/pausiert, solange die Datei existiert. Nach dem Schließen
+wird sie entfernt. Bei einem Neustart des Geräte-Dienstes wird eine alte Hold-Datei
+beim Start gelöscht.
+
+### Test
+
+```bash
+# Geräteseite ohne Schalten simulieren:
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"ok":true,"device":"Licht Arbeitszimmer","value":true,"brightness":40}' \
+  http://127.0.0.1:18094/show
+```
+
+Erwartet: fullscreen „Licht Arbeitszimmer“ mit Toggle, Helligkeit und
+Farb-Presets, nach 60 s Uhr.
+
+## 9. Bilder: Grenzen
 
 | Grenze | Wert |
 |---|---|
@@ -294,7 +380,7 @@ Ein 960×480-Bild belegt dekodiert ca. 1,84 MB; mehr als vier solcher Bilder pas
 nicht ins 8-MB-Budget. Für die Karte reicht eines. Für Artikeltext die Textliste
 nehmen, nicht viele große Bilder.
 
-## 9. Prüfen
+## 10. Prüfen
 
 ```bash
 # Add-on erreichbar?
@@ -320,7 +406,7 @@ Erwartet:
 - „Zurück zum Bild“ führt zurück,
 - im Log `events.log` steht das Touch-Event.
 
-## 10. Fehler und sichere nächste Schritte
+## 11. Fehler und sichere nächste Schritte
 
 | Symptom | Ursache / nächster Schritt |
 |---|---|
@@ -334,7 +420,7 @@ Erwartet:
 | „KEIN HOME ASSISTANT“ | `keepalive.py` läuft nicht; ESPHome-Verbindung halten |
 | Bild kommt zur falschen Minute | Uhrzeit/Zeitzone des Hosts prüfen; `next_boundary` nutzt lokale Zeit |
 
-## 11. Sicherheit und Grenzen
+## 12. Sicherheit und Grenzen
 
 - Das Add-on ist **nicht katalog-signiert**. Es läuft als eigener Benutzer, aber der
   Betreiber vertraut dem Binary.
@@ -350,7 +436,7 @@ Erwartet:
   TECHO5 einen kurzen API-Client als „Home Assistant“ ansieht und nach dem Trennen
   „KEIN HOME ASSISTANT“ zeigt.
 
-## 12. Entfernen / Rückweg
+## 13. Entfernen / Rückweg
 
 ```bash
 systemctl --user disable --now echo-show-image-cycle.service
@@ -362,7 +448,7 @@ ssh root@<SHOW-IP> 'pid=$(ps | awk "/[t]echo5 run/{print \$1; exit}"); kill $pid
 Danach zeigt der Show wieder die normale Uhr. Der alte `notify_picture`-Dienst ist
 nicht nötig; er kann deaktiviert bleiben.
 
-## 13. Quellen
+## 14. Quellen
 
 - TECHO5: <https://github.com/HuskerMinion/techo5>
 - Add-on-API: <https://github.com/HuskerMinion/techo5/blob/main/docs/addon-api.md>
