@@ -36,6 +36,16 @@ latest_text = "Der Text kommt vom Host."
 latest_scene = None
 latest_title = "Textansicht"
 
+# The one-minute timer pauses while the text page is open. It resumes with the
+# remaining time after "Zurück zum Bild"; a forgotten text page is closed after
+# MAX_TEXT_PAUSE so the next five-minute slot cannot be blocked forever.
+text_open = threading.Event()
+state_lock = threading.Lock()
+deadline = 0.0
+remaining = 0.0
+pause_started = 0.0
+MAX_TEXT_PAUSE = 600.0
+
 
 def panel_post(path, obj):
     req = urllib.request.Request(
@@ -204,6 +214,7 @@ def publish(card):
 
 class EventHandler(BaseHTTPRequestHandler):
     def do_POST(self):
+        global deadline, remaining, pause_started
         n = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(n)
         try:
@@ -215,8 +226,17 @@ class EventHandler(BaseHTTPRequestHandler):
         try:
             if d.get("type") == "touch" and d.get("id") == "text":
                 panel_post("/scene", text_scene())
+                with state_lock:
+                    if not text_open.is_set():
+                        remaining = max(0.0, deadline - time.monotonic())
+                        pause_started = time.monotonic()
+                        text_open.set()
             elif d.get("type") == "touch" and d.get("id") == "back" and latest_scene:
                 panel_post("/scene", latest_scene)
+                with state_lock:
+                    if text_open.is_set():
+                        text_open.clear()
+                        deadline = time.monotonic() + remaining
         except Exception as e:
             print("event scene failed:", e, flush=True)
         self.send_response(200)
@@ -231,10 +251,10 @@ def serve_events():
     ThreadingHTTPServer(("0.0.0.0", EVENT_PORT), EventHandler).serve_forever()
 
 
-def next_boundary(now):
+def next_boundary(now, allow_current=True):
     n = now.replace(second=0, microsecond=0)
     # Starting a little after a boundary still shows that boundary's card.
-    if n.minute % 5 == 0 and now.second < SECONDS:
+    if allow_current and n.minute % 5 == 0 and now.second < SECONDS:
         return now
     add = (5 - n.minute % 5) % 5
     if add == 0:
@@ -243,6 +263,7 @@ def next_boundary(now):
 
 
 async def main():
+    global deadline, remaining, pause_started
     mix.DIR.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=serve_events, daemon=True).start()
     print("image cycle ready; events on", EVENT_PORT, flush=True)
@@ -255,8 +276,27 @@ async def main():
         try:
             card = pick_card()
             publish(card)
+            # Arm the timer before opening the page: a tap on "Text lesen"
+            # during the opening command must pause it, not be cleared.
+            with state_lock:
+                text_open.clear()
+                remaining = float(SECONDS)
+                deadline = time.monotonic() + remaining
+                pause_started = 0.0
             await addon_command("show")
-            await asyncio.sleep(SECONDS)
+            while True:
+                with state_lock:
+                    paused = text_open.is_set()
+                    left = deadline - time.monotonic()
+                    pause_len = time.monotonic() - pause_started if paused else 0.0
+                if paused:
+                    if pause_len >= MAX_TEXT_PAUSE:
+                        break
+                    await asyncio.sleep(0.5)
+                    continue
+                if left <= 0:
+                    break
+                await asyncio.sleep(min(0.5, left))
             await addon_command("close")
         except Exception as e:
             print("cycle failed:", e, flush=True)
@@ -266,7 +306,8 @@ async def main():
                 pass
         # If publishing took a little, wait for the next boundary rather than drift.
         now = datetime.now()
-        await asyncio.sleep(max(1, (next_boundary(now) - now).total_seconds()))
+        # Never re-enter the same 5-minute slot after a failed or fast cycle.
+        await asyncio.sleep(max(1, (next_boundary(now, allow_current=False) - now).total_seconds()))
 
 
 if __name__ == "__main__":

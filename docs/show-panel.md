@@ -214,9 +214,14 @@ journalctl --user -u echo-show-image-cycle.service -n 30 --no-pager
 
 - bei Minute `00, 05, 10, 15, …` wird die Karte veröffentlicht,
 - sie bleibt **60 Sekunden** sichtbar,
-- dann `addon_command close`,
+- **während die Textseite offen ist, pausiert dieser 60-Sekunden-Timer**,
+- nach „Zurück zum Bild“ läuft die Restzeit weiter,
+- danach `addon_command close`,
 - die normale Uhr ist zurück,
 - der nächste Lauf ist die nächste 5er-Minute.
+
+Eine vergessene Textseite wird nach **10 Minuten** geschlossen, damit der nächste
+5-Minuten-Slot nicht dauerhaft blockiert wird.
 
 Wenn der Dienst kurz nach einer Marke startet (z. B. 22:20:30), zeigt er diese Karte
 noch an, statt bis 22:25 zu warten. Danach läuft er wieder im Raster.
@@ -269,7 +274,10 @@ Textseite:
 - Root ist eine `list`, also nativ scrollbar.
 - Erster Eintrag: Button `back` („Zurück zum Bild“).
 - Danach Titel und Absätze als `text`-Blöcke.
-- `back` sendet `touch: back`; der Host schickt die Canvas-Szene erneut.
+- `back` sendet `touch: back`; der Host schickt die Canvas-Szene erneut und setzt
+  die Restzeit des 1-Minuten-Timers fort.
+- Solange die Textseite offen ist, wird die Bildseite nicht automatisch geschlossen.
+- Nach 10 Minuten ohne „Zurück“ schließt der Host die Seite trotzdem.
 
 ## 8. Bilder: Grenzen
 
