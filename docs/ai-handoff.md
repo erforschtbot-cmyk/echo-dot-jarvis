@@ -47,7 +47,7 @@ Keine komplette `state.json` ersetzen; darin stecken weitere Einstellungen/Secre
 | Show 5 Gen 1 | Installer meldet v1.6.72 von Slot a; Standalone-Ersteinrichtung durch Nutzer |
 | Show Sprachdienste | STT 10302 / TTS 10201 / Relay 18791, Formular gespeichert und zurückgelesen |
 | Mehrgeräteverhalten | **Belegt:** beide senden, der zweite Agent-Turn bekommt Relay-429 (`voice turn already running`) und endet; Gewinner = zuerst am Relay, nicht Lautstärke. TECHO5-`nearest` ist vorhanden, aber ohne Hauswort inaktiv. |
-| Noch nicht belegt | finaler Show-Slotstatus `good`, SSH-Public-Key, Show-Follow-up 3/0, finale Wakeword-Konfiguration |
+| Noch nicht belegt | finaler Show-Slotstatus `good` (die fünf Minuten wurden nicht als `slotctl`-Auszug gesichert) |
 
 Die offenen Punkte sind eine **Prüfliste**, kein Auftrag, am funktionierenden Aufbau
 ungefragt Änderungen vorzunehmen. Dokumentationspflege ist kein Firmware-Update.

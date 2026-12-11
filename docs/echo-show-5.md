@@ -332,22 +332,56 @@ Am Show das gewünschte Weckwort unter Ton/Stimme → Weckwort auswählen, hier
 war zunächst „Alexa“ aktiv; die finale Show-Wakeword-Einstellung wurde nicht als
 Konfigurationsauszug gesichert, deshalb bei einer Fortsetzung prüfen statt annehmen.
 
-Für Nachhören wie im getesteten Dot-Dialog:
+### Nachhören am Show – verifizierter Stand (2026-12-11)
 
-- **Keep listening for = 3**: nach dem **Ende der gesprochenen Antwort** bis zu
-  drei Sekunden auf eine neue Äußerung ohne Wakeword warten.
-- **Times in a row = 0**: keine feste Rundenzahl. Antwort → 3-s-Fenster → neue
-  Frage → Antwort → neues Fenster, solange rechtzeitig etwas gesagt wird.
-- Ohne neue Äußerung endet das Fenster. Nach vier Sekunden braucht man wieder
-  das Wakeword. Die erste Antwort wird dadurch **nicht drei Sekunden verzögert**.
-- `Keep listening for = 0` bedeutet dagegen nur nach Rückfragen weiterhören.
-  Eine Antwort mit abschließendem `?` kann im direkten Modus Fortsetzung anfordern.
-- Die drei Sekunden sind nicht die erlaubte Länge des neu gesprochenen Satzes.
-  `max_listen` ist ein separates Limit für den laufenden Hör-Turn.
+Am Show sind diese Werte eingestellt und vom Betreiber als gut befunden:
 
-**3/0 ist am Dot vom Nutzer als funktionierend bestätigt. Am Show war das Setzen
-noch nicht verifiziert.** Eine KI darf daraus keinen bereits erledigten Schritt machen.
-„Danke“ als garantierter Abbruch ist nicht belegt; das nicht als feste Regel versprechen.
+```json
+"microphone": { "end_pause": 12 }
+"wake": { "words": [ { "id": "hey_jarvis", "follow_up": 10, "follow_ups": 0 } ] }
+```
+
+- **`end_pause: 12`** = 1,2 Sekunden Stille beenden den Satz. Eine Pause von
+  etwa einer Sekunde mitten im Satz schneidet ihn nicht mehr ab. Erlaubt sind
+  6–20 (0,6–2,0 s).
+- **`follow_up: 10`** = die **maximale Gesamtdauer eines Follow-up-Turns**,
+  nicht nur die Zeit bis zum Losreden. Ein Nachfass-Satz, der länger als 10 s
+  dauert, wird abgeschnitten. Das ist im Code belegt (`listenFor`: ein
+  Follow-up bekommt `wakeword.FollowUp(slot)` als Turn-Limit).
+- **`follow_ups: 0`** = **unbegrenzt viele Runden**. 0 bedeutet hier „kein
+  Limit“, nicht „keine Runde“. Jede Runde endet jedoch nach 10 s ohne erkannte
+  Sprache; das ist **kein dauerhaft offenes Mikrofon**.
+
+Ablauf: Antwort endet → Ton → 10-s-Runde → du sprichst → Antwort → Ton →
+10-s-Runde → … bis du eine Runde schweigst. Danach ist das Wakeword wieder nötig.
+
+Beleg aus dem Show-Log desselben Tests:
+
+```text
+listening again after the reply slot=1 for=10s
+turn started slot=1 phrase="Hey Jarvis" follow_up=true
+turn ended was=listening slot=1 why="nothing said"   # exakt 10 s später
+```
+
+`nothing said` heißt: In der ganzen Runde wurde **keine Sprache** erkannt.
+Hast du bewusst gesprochen und es steht trotzdem da, ist es ein Mikrofon-/
+Pegelproblem, kein Follow-up-Limit. Prüfe dann die `peak/off`-Werte der
+Turn-Zeilen.
+
+Weitere Grenzen:
+
+- `follow_up: 0` bedeutet dagegen **kein** zeitgesteuertes Nachhören; nur eine
+  Rückfrage des Assistenten wird weiter beantwortet.
+- `max_listen` (15) ist die Notbremse für einen normalen Turn, nicht das
+  Follow-up-Fenster.
+- Längere `follow_up`-Werte geben mehr Zeit zum Losreden, halten das Mikrofon
+  aber länger offen und nehmen eher Raumgeräusche auf. 10/0 war der gute
+  Kompromiss; kürzere Werte (5) schneiden lange Nachfragen ab.
+- Die Werte liegen in `/data/misc/techo5/state.json` auf dem Show, nicht in
+  OpenClaw. Änderbar über die Setup-Seite („Zuhören nach einer Antwort“) oder
+  die ESPHome-Entitäten; Dateiänderungen nur mit Hold/Neustart und Backup.
+- „Danke“ als garantierter Abbruch ist nicht belegt; nicht als feste Regel
+  versprechen.
 
 ### „Wer am besten hört, antwortet“ – zwei verschiedene Dinge
 
@@ -419,7 +453,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [ ] Wakeword löst aus; eine harmlose Frage wird erkannt und hörbar beantwortet.
 - [ ] Im Geräte-/Relay-Log STT → Relay/Agent → TTS zugeordnet.
 - [ ] Smart-Home-Test nur an freigegebenem Gerät; Wirkung real prüfen und Vorzustand herstellen.
-- [ ] Follow-up 3/0 separat testen, nicht aus Dot-Einstellungen auf den Show schließen.
+- [x] Follow-up am Show mit 10 s / 0 Runden geprüft; Verhalten und Log belegt.
 - [ ] Bei mehreren Geräten Abstimmung durch zeitgleiche Logs belegen.
 - [ ] Setup-Seite nach Abschluss sperren/schließen; Secrets nicht im Bericht ausgeben.
 
@@ -439,7 +473,7 @@ oder Sprachverläufe öffentlich posten.
 Historischer Abnahmestand: Installer meldete erfolgreiches Boot von v1.6.72;
 Nutzer richtete WLAN/Uhrzeit/Name/Raum/Standalone ein; Sprach-Backend gespeichert
 und zurückgelesen; Nutzer bestätigte Sprachverhalten. Ein späterer `slotctl good`-
-Auszug, fertige SSH-Key-Provisionierung, Show-Follow-up 3/0 und ein korrelierter
+Auszug; SSH-Key-Provisionierung und Show-Follow-up 10/0 sind inzwischen belegt; ein korrelierter
 Nearest-Logbeleg liegen dieser Anleitung **nicht** als Nachweis vor.
 
 ## 11. Fehler und Rückweg
