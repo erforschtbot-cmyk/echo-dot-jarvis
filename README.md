@@ -1,11 +1,26 @@
-# Echo Dot 2 → Jarvis (TECHO5, ohne Home Assistant)
+# Echo Dot 2 und Echo Show 5 → Jarvis (TECHO5, ohne Home Assistant)
 
-Vollständige Anleitung: von einem gebrauchten Echo Dot 2 bis zu einem Sprachassistenten, der
+Anleitung: von einem gebrauchten Echo Dot 2 oder Show 5 bis zu einem Sprachassistenten, der
 auf „Hey Jarvis" hört, Befehle ausführt und antwortet – ohne Amazon-Konto und ohne Home
 Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles nachbauen kann.
 
 > Dieses Repository dokumentiert einen real gebauten und getesteten Aufbau. Gerätespezifische
 > Kennungen, Tokens und Schlüssel sind absichtlich **nicht** enthalten.
+
+## Neu hier? Den richtigen Einstieg wählen
+
+- **Echo Show 5, 1. Gen, H23K37 / CHECKERS:** [vollständige Show-Anleitung](docs/echo-show-5.md).
+  Nicht die Dot-Flashbefehle unten benutzen! Getestet: TECHO5 **v1.6.72**.
+- **Echo Dot 2 / BISCUIT:** die folgenden Dot-spezifischen Installationsabschnitte.
+  Dokumentierter Stand: **v1.0.91**, kein automatisch behauptetes Update.
+- **Neue KI / neuer Rechner:** zuerst [Übergabe, Voraussetzungen und Grenzen](docs/ai-handoff.md),
+  danach [Gesamtsystem](docs/ecosystem.md), [Host-Dienste](docs/host-services.md)
+  und [Relay](relay/README.md).
+- **Nachhören 3 Sekunden / unbegrenzt, Realtime und Geräte-Abstimmung:**
+  [Erklärung und Nachweise](docs/echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte).
+
+Stand der Ergänzung: **2026-12-11**. Anleitungen enthalten ausdrücklich noch offene
+Abnahmeprüfungen statt unbestätigte Zustände als fertig auszugeben.
 
 ---
 
@@ -35,7 +50,7 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
 "Hey Jarvis"  (Wakeword auf dem Dot)
       │
       ▼
-Echo Dot 2 ── ganzer Satz als Audiodatei ──► Wyoming-STT auf dem Host (Parakeet, ~1 s)
+Echo Dot 2 ── gepuffertes PCM via Wyoming ──► Wyoming-STT auf dem Host (Parakeet, ~1 s)
                                                     │ Text
                                                     ▼
                                           Relay (Fast-Path oder Agent)
@@ -43,7 +58,7 @@ Echo Dot 2 ── ganzer Satz als Audiodatei ──► Wyoming-STT auf dem Host 
                           ┌─────────────────────────┴──────────────────────┐
                           ▼                                                ▼
              einfacher „… an/aus"-Befehl                        alles andere
-             → Smart-Home-Tool, ~0,2 s                           → OpenClaw-Agent, ~3–4 s
+             → lokaler Resolver                           → OpenClaw-Agent, ~3–4 s
                           └─────────────────────────┬──────────────────────┘
                                                     ▼
                                      Wyoming-TTS (Piper, de_DE-kerstin-low)
@@ -56,13 +71,14 @@ Gemessene Werte auf einem Echo Dot 2 (MT8163):
 
 | Weg | Dauer bis Antwort |
 |---|---|
-| Kurzbefehl („Schalte den Monitor aus") | **0,4–0,6 s** |
+| Lokaler Resolver im Relay (nur Teilstrecke) | **0,43–0,64 s** |
+| Kurzantwort, gesamter direkter Pfad | Beispiele **~0,9–1,1 s** bis TTS bereit; plus Wiedergabestart |
 | Freie Frage (Agent) | **3–4 s** |
 | vor der Optimierung (Whisper medium) | 11,9 s |
 
-Wichtig: Der Dot ist **kein** Streaming-Gerät wie die ESP32-XiaoZhi-Boards. Er nimmt den
-ganzen Satz auf und schickt ihn als Datei. Die geringe Latenz kommt aus schneller Erkennung
-plus Fast-Path, nicht aus einem Audiostream.
+Wichtig: Im hier konfigurierten **direkten Modus** puffert TECHO5 die Äußerung und
+sendet sie nach Satzende als Wyoming-Audio-Chunks (kein gewöhnlicher Datei-Upload).
+Das ist nicht der separate Realtime-Modus. Messgrenzen: [Messungen](docs/measurements.md).
 
 ---
 
@@ -89,7 +105,7 @@ Generation prüfen: Modellnummer/FCC-ID auf dem Label, oder Stromversorgung – 
 | Fire OS 6.5.7.4 / NS6574 / Build 7623 | Datei `update-kindle-biscuit_puffin-NS6574_user_7623_0013121734532.bin`, im selben XDA-Thread verlinkt |
 | TECHO5 Dot (Firmware + Installer) | https://github.com/HuskerMinion/techo5-dot – Release `dot-v1.0.91` |
 | Deutsche TECHO5-Anleitung | https://github.com/chr-braun/techo5-dot-de |
-| OpenClaw Gateway | lokale Installation, HTTP auf `127.0.0.1:18789`, OpenAI-kompatibler Endpunkt aktiviert |
+| OpenClaw Gateway | lokale Installation, für diesen Relay HTTPS auf `127.0.0.1:18789`, OpenAI-kompatibler Endpunkt aktiviert |
 | Wyoming-STT „Parakeet" | `sherpa-onnx` + Wyoming-Wrapper (siehe `docs/host-services.md`) |
 | Wyoming-TTS „Piper" | `wyoming-piper`, Stimme `de_DE-kerstin-low.onnx` |
 
@@ -302,7 +318,7 @@ Der Relay (`relay/server.py`):
   angenommen, sendet aber keinen IR-Befehl (`ack=false`, physisch keine Wirkung). Für den
   Monitor schreibt der Resolver deshalb `…Echo-Devices.<id>.Commands.textCommand`; danach
   2 s Pause, dann die Ventilator-Szene.
-* serialisiert Turns (ein Sprachbefehl gleichzeitig)
+* begrenzt Agenten-Turns auf einen gleichzeitig; der Fast-Path liegt außerhalb dieser Sperre
 
 ### 8.1 Konfiguration
 
@@ -352,7 +368,7 @@ cp -a /data/misc/echolocal/state.json /data/misc/echolocal/state.json.bak
 rm -f /run/techo5/hold          # init startet den Daemon neu
 ```
 
-Relevante Felder:
+Relevante Felder (nur Beispiel/gezielter Merge, niemals die ganze Gerätedatei ersetzen):
 
 ```json
 {
@@ -370,8 +386,8 @@ Relevante Felder:
   "wake": {
     "words": [
       { "id": "hey_jarvis", "threshold": 0.85, "tone": "chirp",
-        "effect": "Twinkle", "delivery": "whole", "follow_up": 0,
-        "buffer": 650, "max_listen": 30, "max_think": 90 }
+        "effect": "Twinkle", "delivery": "whole", "follow_up": 3, "follow_ups": 0,
+        "buffer": 650, "max_listen": 15, "max_think": 90 }
     ]
   },
   "speaker": { "volume": 20 }
@@ -387,8 +403,12 @@ Relevante Felder:
 | `tone` / `effect` | Rückmeldung: Chirp + Twinkle ist deutlich hörbar/sichtbar |
 | `volume` | 0–30; über ~22 beginnt es bei kurzen Antworten zu clipping |
 
-Alternativ lässt sich fast alles über die ESPHome-Entitäten setzen (Home Assistant oder
-`aioesphomeapi`), aber **nicht** die `brain`-Felder – die nur über die Datei.
+**Bevorzugt: Setup-Seite statt direktem Dateieingriff.** Beim Dot Action kurz halten,
+bis der Ton kommt, sofort loslassen (langes Halten kann Bluetooth-Pairing aktivieren).
+`http://<dot-ip>:8181/setup` öffnen, um Zugang bitten, am Dot kurz bestätigen.
+Dort sind auch die `brain`-Felder einstellbar. „Nur per Datei“ war eine falsche
+Einschränkung. Nach dem Speichern Werte zurücklesen und Seite wieder sperren.
+Details der Session-Freigabe und Show-Unterschiede: [Show-Anleitung](docs/echo-show-5.md).
 
 ---
 
@@ -428,8 +448,9 @@ reply played via=whole ... underruns=0 clipped=0
 turn ended was=replying slot=1 why=spoken
 ```
 
-`heard_ms` ≈ 400–1100 ms = Parakeet. `thought_ms` < 700 ms = Fast-Path. Höhere Werte =
-Agent oder langsame Erkennung.
+`heard_ms`, `thought_ms` und `spoken_ms` sind **kumulative** Zeitmarken.
+Chat/Resolver-Dauer = `thought_ms - heard_ms`; TTS-Dauer = `spoken_ms - thought_ms`.
+`spoken_ms` wird vor der Wiedergabe geloggt, nicht nach der letzten gesprochenen Silbe.
 
 ### 10.4 Relay-Log
 
@@ -468,11 +489,11 @@ Vor jedem Eingriff gilt: Backup **mit Prüfsumme** anlegen und verifizieren, nic
 |---|---|---|
 | `scp` bricht ab: `sftp-server: not found` | Dropbear ohne SFTP | `ssh root@dot 'cat > /pfad' < datei` |
 | `No space left on device` beim Kopieren | `/tmp` ist 32-MB-tmpfs | nach `/data` schreiben |
-| SSH: `Permission denied (publickey)` nach eigenem Rootfs | Dateien als uid 1000 gepackt → `/root` gehört 1000, Dropbear verweigert | als root packen oder `chown -R 0:0 /` |
+| SSH: `Permission denied (publickey)` nach eigenem Rootfs | Dateien als uid 1000 gepackt → `/root` gehört 1000, Dropbear verweigert | Eigentümer nur im entpackten Build-Baum korrigieren, niemals pauschal auf dem Host `/` chownen |
 | Xiaozhi verbindet nicht | Host ohne Schema → Client nimmt HTTPS | `http://host:port` eintragen |
 | Roter Blink nach dem Wakeword | zweites Wakeword während eines offenen Turns, oder Server schließt mit `silence_after_wake` | nur einmal wecken, Satz direkt sprechen |
 | Stimme klingt verzerrt | Lautstärke 30/30, Pegel am Anschlag (`peak=32767`) | 18–20 einstellen |
-| Wakeword reagiert schlecht | Schwelle zu hoch | 0,85 ist Standard; 0,75 nur bei Bedarf |
+| Wakeword reagiert schlecht | Schwelle zu hoch | 0,85 beibehalten; erst Logs/Position prüfen, nicht ungefragt senken |
 | Er reagiert, antwortet aber nach Sekunden | Frage statt Kurzbefehl → Agent | erwartetes Verhalten; Fast-Path gilt nur für `… an/aus` |
 | Nach Stromausfall im Rescue | fünf schlechte Boots | `techo5-retry` auf der USB-Konsole |
 
@@ -512,9 +533,12 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `relay/server.py` | Dot-Relay mit Fast-Path (keine Secrets, Token werden zur Laufzeit gelesen) |
 | `relay/echo-dot-jarvis-proxy.service` | systemd-User-Unit |
 | `config/proxy.example.json` | Beispiel für die Relay-Konfiguration |
-| `config/state.example.json` | Beispiel für die Dot-Einstellungen |
+| `config/state.example.json` | partielles Dot-Beispiel, Nachhören 3/0; kein Komplett-Backup |
 | `docs/host-services.md` | Wyoming-STT/TTS als systemd-Units, Testbefehle |
 | `docs/measurements.md` | Messaufbau und alle Zahlen |
+| `docs/echo-show-5.md` | vollständiger CHECKERS-Installations- und Abnahmeweg |
+| `docs/ai-handoff.md` | Einstieg und Grenzen für eine KI ohne Chatkontext |
+| `host/wyoming_parakeet.py` | verwendeter STT-Wrapper, ohne Transkripttext im Standardlog |
 | `docs/ecosystem.md` | **Gesamtbild**: Gateway, Jarvis-Bridge, XiaoZhi-Geräte, Dot, Ports, Konfigurationsorte |
 
 ---
@@ -522,6 +546,5 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 ## Lizenz und Herkunft
 
 Diese Dokumentation beschreibt einen privaten Aufbau. TECHO5, amonet und die Wyoming-Server
-sind eigene Projekte ihrer Autoren; Lizenzen und Bedingungen dort beachten. Amazon-Binaries
-werden weder weitergegeben noch verlinkt – sie kommen ausschließlich aus den offiziellen
-Quellen.
+sind eigene Projekte ihrer Autoren; Lizenzen und Bedingungen dort beachten. Firmware-/Modell-Binaries und persönliche Backups werden hier nicht mitgeliefert.
+Die verlinkten Upstream-Downloadquellen und deren Lizenz-/Sicherheitshinweise beachten.

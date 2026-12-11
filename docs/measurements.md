@@ -16,16 +16,40 @@ direkten Wyoming-Anfragen.
 Whisper-Zahlen sind mit dem Dot live gemessen, die anderen über das Wyoming-Protokoll mit
 demselben Audiomaterial.
 
-## Gesamter Turn („Schalte den Monitor aus")
+## Zeitmarken richtig lesen
 
-| Stand | heard | thought | gesamt |
-|---|---|---|---|
-| Whisper medium | 6,5 s | 5,0 s (Agent) | **11,9 s** |
-| Parakeet | 1,1 s | 3,2 s (Agent) | **4,9 s** |
-| Parakeet + Fast-Path | 0,41 s | 0,49 s | **0,56 s** |
+Der geprüfte `direct.go` startet seinen Timer in `answer()` nach dem Aufnahmeende:
 
-„thought" enthält beim Fast-Path nur den Tool-Aufruf (HTTP an das Smart-Home-Tool), keinen
-LLM-Lauf.
+- `heard_ms`: STT fertig, relativ zu diesem Start.
+- `thought_ms`: Chat/Resolver fertig, **ebenfalls relativ zum gleichen Start**.
+- `spoken_ms`: TTS-Synthese fertig, **ebenfalls relativ zum gleichen Start**.
+
+Die Werte werden **nicht addiert**. `spoken_ms` entsteht noch vor Übergabe an die
+Wiedergabe. VAD-Wartezeit vor `answer()`, Ausgabepuffer, erster hörbarer Ton und
+Dauer der gesprochenen Antwort sind damit nicht vollständig gemessen.
+
+Beispiele aus dem dokumentierten Dot-Dialog:
+
+```text
+heard_ms=247 thought_ms=837 spoken_ms=926
+heard_ms=242 thought_ms=913 spoken_ms=1074
+heard_ms=269 thought_ms=816 spoken_ms=917
+```
+
+Für die erste Zeile: STT 247 ms, Chat/Resolver 590 ms, TTS 89 ms; zusammen 926 ms
+bis TTS bereit. Die unabhängig gemessenen **430–640 ms Resolver-Laufzeit** sind
+nur eine Teilstrecke, nicht die gesamte Zeit vom letzten Wort bis zur Antwort.
+Die frühere Tabelle „0,4–0,6 s bis Antwort“ vermischte diese Grenzen.
+
+Eine Zeitfrage hatte `heard_ms=260 thought_ms=3303 spoken_ms=3481`: etwa 3,48 s
+bis TTS bereit, nicht „sofort“ im messtechnischen Sinn. Daraus allein ist kein
+konkreter Tool-Aufruf oder Thinking-Modus bewiesen. Diese müssen separat im
+Agenten-Lauf geprüft werden.
+
+Ältere Beispieldaten (`412/493/559`) bleiben als historische Logwerte im README;
+sie belegen keine zugesicherte Latenz für jedes Gerät, jeden Satz oder den Show.
+Neue Vergleichsmessungen brauchen denselben Satz, denselben Start-/Endpunkt,
+denselben Serverstand und mehrere Wiederholungen.
 
 ## Wiedergabe
 

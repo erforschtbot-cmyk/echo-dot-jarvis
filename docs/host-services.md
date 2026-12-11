@@ -21,7 +21,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/pfad/venv/bin/python /pfad/wyoming_parakeet.py --uri tcp://0.0.0.0:10302
+ExecStart=/pfad/venv/bin/python /pfad/wyoming_parakeet.py --uri tcp://0.0.0.0:10302 --model-dir /pfad/parakeet-modell --num-threads 4
 Restart=on-failure
 RestartSec=5
 
@@ -120,3 +120,101 @@ PY
 | Piper TTS | 10201 | Dot-Sprachausgabe |
 | Relay | 18791 | OpenAI-kompatibler Chat-Endpunkt für den Dot |
 | Gateway | 18789 | OpenClaw (intern) |
+
+## 5. Tatsächlicher Neuaufbau (nicht nur Beispiel-Units)
+
+### Parakeet: Wrapper, Python-Pakete und Modell
+
+Der früher nur erwähnte eigene Wrapper liegt jetzt unter
+[`host/wyoming_parakeet.py`](../host/wyoming_parakeet.py). Er wurde aus dem verwendeten
+Host-Aufbau übernommen; für die Veröffentlichung wurde nur die INFO-Ausgabe des
+Transkripttexts durch dessen Zeichenanzahl ersetzt. Der laufende Host wurde dabei
+**nicht geändert**. Er wartet auf `audio-stop`; keine laufenden Teiltranskripte.
+
+Die gepinnten Paketversionen wurden aus der bestehenden venv ausgelesen. Für eine
+andere Python-Version/Architektur vorher Wheel-Verfügbarkeit prüfen; ein frischer
+Komplettaufbau wurde bei dieser Dokumentationspflege nicht neu installiert.
+
+```bash
+# Im Checkout dieses Repos:
+python3 -m venv .venv-stt
+.venv-stt/bin/python -m pip install -r host/requirements-parakeet.txt
+.venv-stt/bin/python host/wyoming_parakeet.py --help
+```
+
+Geprüfte Modellquelle (INT8-Dateien):
+https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+
+Zum Dokumentationszeitpunkt aufgelöster Revision-Pin:
+`ed5d745623472f97cfc2e6c2916ee248798fc5a8`.
+Lizenz/Attribution der Modellkarte und NVIDIA-Quelle beachten; wir verteilen keine
+Gewichte. Etwa 670 MB für die vier Dateien, plus Arbeitsspeicher/venv.
+
+```bash
+MODEL_DIR="$HOME/.local/share/jarvis-parakeet-v3"
+mkdir -p "$MODEL_DIR"
+BASE='https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8'
+for file in encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt; do
+  curl --fail --location "$BASE/$file" --output "$MODEL_DIR/$file.part" || exit 1
+  mv "$MODEL_DIR/$file.part" "$MODEL_DIR/$file"
+done
+# Für spätere Integritätskontrolle eigene Download-Prüfsummen festhalten:
+(cd "$MODEL_DIR" && sha256sum encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt > SHA256SUMS)
+.venv-stt/bin/python host/wyoming_parakeet.py \
+  --uri tcp://0.0.0.0:10302 --model-dir "$MODEL_DIR" --num-threads 4
+```
+
+Erwartet: Modell geladen, `Bereit auf tcp://0.0.0.0:10302`. Das ist erst ein
+Startnachweis; danach mit einer deutschen Testaufnahme transkribieren.
+Der optionale Parameter `--vad-model /pfad/silero_vad.onnx` aktiviert ein zusätzliches
+Silero-Gate. Das Modell ist nicht im Repo; im historischen Host aktiv, im Minimal-
+Nachbau weggelassen. Quelle/Kompatibilität vorher bei sherpa-onnx prüfen:
+https://k2-fsa.github.io/sherpa/onnx/vad/index.html
+
+**Korrektur der Beispiel-Unit oben:** Der Wrapper verlangt `--model-dir`. Für den
+neuen Checkout z. B. (Pfad anpassen):
+
+```ini
+ExecStart=%h/echo-dot-jarvis/.venv-stt/bin/python %h/echo-dot-jarvis/host/wyoming_parakeet.py --uri tcp://0.0.0.0:10302 --model-dir %h/.local/share/jarvis-parakeet-v3 --num-threads 4
+```
+
+Diesen Start erst nach dem erfolgreichen Vordergrundtest in eine Unit übernehmen.
+Port nicht doppelt belegen. Bestehende Wyoming-Dienste anderer Geräte nicht ersetzen.
+Der kleine Wrapper hat keine Authentifizierung und keine robuste Mehrbenutzer-
+Ressourcenbegrenzung: nur vertrauenswürdiges LAN, konkurrierende Geräte separat testen.
+
+### Piper von null
+
+Verwendete Version: `wyoming-piper==2.2.2`. Upstream:
+https://github.com/rhasspy/wyoming-piper
+
+```bash
+python3 -m venv .venv-tts
+.venv-tts/bin/python -m pip install 'wyoming-piper==2.2.2'
+mkdir -p "$HOME/.local/share/piper-voices"
+.venv-tts/bin/wyoming-piper --uri tcp://0.0.0.0:10201 \
+  --data-dir "$HOME/.local/share/piper-voices" \
+  --download-dir "$HOME/.local/share/piper-voices" \
+  --voice de_DE-kerstin-low --noise-scale 0.667 --length-scale 1.0
+```
+
+Der Downloader benötigt beim ersten Lauf Internet. Wenn die automatische
+Bereitstellung scheitert, beide Dateien (`.onnx` und `.onnx.json`) aus dem
+Stimmenverzeichnis beziehen, dessen Modellkarte/Lizenz beachten:
+https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/kerstin/low
+Danach TTS-Test oben; erst anschließend die Unit mit dem tatsächlichen venv-Pfad.
+
+### Testaufnahme für den STT-Test erzeugen
+
+Mit Einwilligung eine kurze harmlose WAV aufnehmen, z. B. „Wie spät ist es?“;
+nicht automatisch ein dauerhaftes Mikrofon-Recording starten. Vorhandene WAV
+für den obigen Test konvertieren (ffmpeg erforderlich):
+
+```bash
+ffmpeg -i meine-testaufnahme.wav -ar 16000 -ac 1 -f s16le /tmp/test.pcm
+```
+
+Das Transkript sollte zum gesprochenen Satz passen. Ein offener Port ist kein
+Erkennungsnachweis. Aufnahme/Transkript nicht veröffentlichen; nach dem Test gemäß
+der eigenen Aufbewahrungsregeln entfernen. STT, TTS und Relay laufen auf dem Host,
+nicht auf Dot oder Show. Kein HA erforderlich.

@@ -8,7 +8,7 @@ Startet zwei Leser:
 Beide werden auf Wanduhr-Zeit umgerechnet und in Reihenfolge ausgegeben. Strg+C
 zeigt die Deltas des letzten Turns.
 
-Aufruf:  python3 latency-trace.py [dot-ip]
+Aufruf:  python3 latency-trace.py <dot-ip>
 """
 import json
 import re
@@ -19,7 +19,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-DOT = sys.argv[1] if len(sys.argv) > 1 else '192.168.68.155'
+if len(sys.argv) != 2:
+    raise SystemExit('Usage: python3 latency-trace.py <dot-ip>')
+DOT = sys.argv[1]
 KEY = str(Path.home() / '.ssh/echo_dot_ed25519')
 LAT = Path.home() / '.local/state/echo-dot-relay/latency.jsonl'
 SSH = ['ssh', '-i', KEY, '-o', 'IdentitiesOnly=yes', '-o', 'ConnectTimeout=6', f'root@{DOT}']

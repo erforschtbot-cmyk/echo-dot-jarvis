@@ -17,8 +17,8 @@ läuft und wie die Geräte ihn erreichen.
                         │      ├─ lokale TTS  (Piper, satzweise)       │
                         │      └─ OpenClaw-Agent (Consult)             │
                         │                                              │
-  Echo Dot ────────────►│  echo-dot relay  :18791                      │
-  (TECHO5, Datei)       │      ├─ Fast-Path → Smart-Home-Tool          │
+  Echo Dot/Show ────────────►│  echo-dot relay  :18791                      │
+  (TECHO5, direkt)       │      ├─ Fast-Path → Smart-Home-Tool          │
                         │      └─ sonst → OpenClaw-Agent               │
                         │                     │                        │
                         │                     ▼                        │
@@ -27,14 +27,15 @@ läuft und wie die Geräte ihn erreichen.
                         └──────────────────────────────────────────────┘
 ```
 
-Beide Geräteklassen enden im selben Agenten. Der Unterschied liegt nur im **Transport**:
-die XiaoZhi-Geräte streamen Audio, der Echo Dot schickt eine fertige Datei.
+Beide Wege können denselben Agenten nutzen. Transport und Turn-Steuerung unterscheiden
+sich: XiaoZhi streamt Audio zur Bridge; Dot und Show puffern im konfigurierten direkten
+TECHO5-Modus und senden anschließend PCM-Chunks über Wyoming. Keine normale Datei-Upload-API.
 
 ## Die Teile im Einzelnen
 
 ### 1. OpenClaw Gateway
 
-* läuft auf dem Host als Dienst, HTTP/WS auf Port **18789**
+* läuft auf dem Host als Dienst, in diesem Relay-Aufbau HTTPS/WSS auf Port **18789**
 * führt Agenten-Turns aus: Modellaufruf, Werkzeuge, Sitzungen, Berechtigungen
 * stellt zwei relevante HTTP-Schnittstellen bereit:
   * `POST /v1/chat/completions` – OpenAI-kompatibel, für Sprach-Backends
@@ -68,16 +69,17 @@ ESP32-Boards mit XiaoZhi-Firmware (z. B. Waveshare ESP32-S3). Eigenschaften:
 * Wakeword auf dem Gerät
 * kontinuierlicher Audio-Stream zum Host (kein Datei-Upload)
 * Konfiguration über die Bridge bzw. das Gerät selbst (Server-URL, Token)
-* sehr kurze Antwortzeiten, weil Erkennung und Ausgabe streamen
+* Audio-Transport im Stream; ob STT Teilresultate liefert, hängt vom Server ab
+  (Streaming-Transport allein macht einen Offline-Erkenner nicht zum Streaming-STT)
 
 Sie brauchen **keine** Änderung, wenn ein Echo Dot ergänzt wird: der Dot nutzt einen anderen
 Port und einen anderen Weg.
 
-### 4. Der Echo Dot (dieses Projekt)
+### 4. Echo Dot 2 und Echo Show 5 (dieses Projekt)
 
 * TECHO5-Firmware, ESPHome-Sprachsatellit, **kein** XiaoZhi-Client
 * Wakeword auf dem Gerät
-* nimmt den ganzen Satz auf und schickt ihn als Audiodatei an Wyoming-STT
+* puffert den Satz und schickt PCM-Chunks nach Satzende an Wyoming-STT
 * schickt den erkannten Text an das Relay (`:18791`), das wie ein OpenAI-Server aussieht
 * spielt die Antwort als Datei über Wyoming-TTS ab
 
@@ -92,11 +94,12 @@ entwickelt und auf dem Dot nicht zuverlässig (siehe Abschnitt „Fork-Test" im 
 | 18789 | OpenClaw Gateway | Relay, Bridge (intern), Steuerung |
 | 8765 | Jarvis-Bridge WebSocket | XiaoZhi-Geräte |
 | 8766 | Jarvis-Bridge OTA | XiaoZhi-Geräte (Server-Discovery) |
-| 18791 | Echo-Dot-Relay | Echo Dot |
-| 10302 | Wyoming STT (Parakeet) | Dot (und optional andere) |
-| 10201 | Wyoming TTS (Piper, kerstin) | Dot |
+| 18791 | Echo-Relay | Dot und Show |
+| 10302 | Wyoming STT (Parakeet) | Dot und Show |
+| 10201 | Wyoming TTS (Piper, kerstin) | Dot und Show |
 | 6053 | ESPHome-API des Dots | Steuerung/Diagnose (verschlüsselt) |
-| 22 | SSH auf dem Dot | Administration |
+| 22 | SSH am jeweiligen Echo, wenn mit Public Key eingerichtet | Administration |
+| 8181 | Setup-Webseite am jeweiligen Echo | Browser mit physischer Freigabe |
 
 ## Wo was konfiguriert wird
 
@@ -105,6 +108,7 @@ entwickelt und auf dem Dot nicht zuverlässig (siehe Abschnitt „Fork-Test" im 
 | Gateway-Token, Modelle, Agenten | `~/.openclaw/openclaw.json` (+ Secret-Store) | ja |
 | Relay-Adresse, Geräte-Token | `~/.config/echo-dot-jarvis/proxy.json` | ja |
 | Bridge-Parameter (Modell, Stimmen, Ports) | systemd-Unit der Bridge | teils |
+| Show-Spracheinstellungen | `/data/misc/techo5/state.json` auf dem Show | Geräte-Token |
 | Dot-Spracheinstellungen | `/data/misc/echolocal/state.json` auf dem Dot | Geräte-Token |
 | Dot-WLAN, SSH-Schlüssel | `/data/techo5-linux/`, `/data/misc/echolocal/ssh/` | ja |
 
@@ -121,10 +125,12 @@ ist das unnötig. Deshalb:
    in `control.py` und wirken dadurch auf **jedem** Sprachweg gleich.
 5. IR-Geräte (Monitor) lassen sich nicht über `powerState` schalten – dort geht ein
    Alexa-Sprachbefehl (`Commands.textCommand`) raus, danach die Szene.
-4. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
+6. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
 
-Die Bridge macht dasselbe für ihre Geräte über einen Router im Gateway; der Dot hat seinen
-eigenen, damit sich die beiden Wege nicht vermischen.
+Der historische Aufbau nutzt denselben lokalen Resolver für beide Wege. Dessen
+hausabhängige Gerätezuordnung ist nicht in diesem Repo enthalten. Der Relay ist
+keine Geräte-Arbitrierung; seine Agent-Sperre kann 429 zurückgeben. Details und
+Grenzen stehen in [relay/README.md](../relay/README.md).
 
 ## Was „alles weiß" bedeutet – Checkliste für Neueinrichter
 
@@ -136,3 +142,24 @@ eigenen, damit sich die beiden Wege nicht vermischen.
 6. Wie kommt man zurück? (Slots, Backups, Neuinstallation)
 
 Wer diese sechs Punkte beantworten kann, kann das System betreiben und erweitern.
+
+## Show 5 und Realtime: nicht verwechseln
+
+[Die CHECKERS-Anleitung](echo-show-5.md) beschreibt TECHO5 v1.6.72 aus TWRP,
+Standalone-Setup, Freigabe der Webseite und die Abnahme. Show und Dot nutzen hier
+**denselben direkten** STT/Relay/TTS-Weg, nicht den XiaoZhi-Fork.
+
+Die optionale TECHO5-Seite „Realtime voice“ ist ein anderer Modus. Sie erwartet
+Provider-kompatibles Audio-WebSocket-Protokoll (oder einen passenden Relay).
+Eine `wss://`-OpenClaw-Gateway-Adresse allein ist damit nicht automatisch kompatibel.
+`wss` beschreibt nur verschlüsselte WebSockets, nicht die Events/Authentifizierung.
+Dieses Repo implementiert **keinen** Realtime-Audio-Proxy.
+
+Wakeword/VAD laufen am Gerät; das Transkript im beschriebenen direkten Aufbau
+kommt vom Host-STT. Ein schnell erscheinender Text beweist kein lokales STT.
+Nachhören 3/0 verändert nur das Fenster **nach** der Antwort, nicht den Audio-
+Transport oder die Rechenzeit davor. Nearest-Nachweis: [Show, Abschnitt 9](echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte).
+
+Beim Host-STT/TTS bleibt Audio im LAN. An einen externen Modellanbieter können
+Text und Werkzeugergebnisse gehen. Lokale Erkennung ist deshalb nicht gleichbedeutend
+mit einem vollständig cloudfreien Smart-Home-System.

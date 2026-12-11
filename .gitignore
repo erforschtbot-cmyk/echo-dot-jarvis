@@ -1,0 +1,17 @@
+# Private configuration, device backups and downloaded binaries are never published.
+.venv*/
+__pycache__/
+*.pyc
+*.before-doc-refresh
+backups/
+*.key
+*.pem
+*.log
+.env
+proxy.json
+state.json
+*.onnx
+*.img
+*.bin
+*.zip
+*.tar.gz

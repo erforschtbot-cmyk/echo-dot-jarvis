@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('streaming not supported')
             body = {k: data[k] for k in ('messages', 'tools', 'tool_choice', 'temperature')
                     if k in data}
-            body.update(model='openclaw/voice', user='techo5-dot-G090LF1174460658', stream=False)
+            body.update(model='openclaw/voice', user='techo5-household', stream=False)
         except (ValueError, TypeError, AttributeError):
             return self.reply(400, {'error': 'invalid request'})
 

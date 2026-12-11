@@ -7,7 +7,7 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 * nimmt OpenAI-kompatible `POST /v1/chat/completions` vom Dot an
 * prüft Client-IP und Geräte-Token
 * gibt jeden Satz zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
-  (Fast-Path, kein LLM, kein Alexa-Umweg) und spricht dessen Bestätigung
+  (Fast-Path, kein LLM; tatsächlicher Geräteweg hängt vom Resolver ab) und spricht dessen Bestätigung
 * schickt alles andere als Agent-Turn an das Gateway (`openclaw/voice`)
 * gibt die Antwort im OpenAI-Format zurück, damit TECHO5 sie per TTS sprechen kann
 
@@ -59,3 +59,92 @@ Tool-Aufruf → Antwort).
 ```bash
 python3 latency-trace.py <dot-ip>
 ```
+
+## Neueinrichtung ohne vorhandenen Chatkontext
+
+Der Relay im Repository ist **standortspezifischer Beispielcode**, kein kompletter
+OpenClaw-Installer. Vor dem Start diese Voraussetzungen herstellen:
+
+1. OpenClaw ist auf demselben Host installiert; Agent **`voice`** existiert und besitzt
+   nur die gewünschten Werkzeuge/Berechtigungen. Modell/Thinking nicht ungefragt ändern.
+2. Der OpenAI-kompatible Chat-Endpunkt ist aktiviert. Maßgebliche Anleitung:
+   https://docs.openclaw.ai/gateway/openai-http-api
+3. Dieser Code erwartet **HTTPS** unter `https://127.0.0.1:18789`, mit gültigem
+   Zertifikat für diese Adresse. `gateway.tls.certPath` wird als Vertrauensanker gelesen.
+   Für einen anderen Gateway-Aufbau Code gezielt anpassen und testen, nicht TLS-Prüfung
+   deaktivieren. Die frühere HTTP-Bezeichnung im Überblick war für diesen Code falsch.
+4. `gateway.auth.token` muss ein String oder ein unterstützter `source=file`-SecretRef
+   sein. Der Beispielcode unterstützt nicht automatisch jeden Secret-Provider.
+5. Alle Dateien gehören demselben Dienstnutzer, dessen Home die Gateway-Konfiguration
+   enthält. Der Relay benötigt deren Leserechte; er ist damit ein vertrauenswürdiger Dienst.
+
+### Private Konfiguration erzeugen
+
+Nur wenn noch **keine** Konfiguration existiert (sonst sichern und gezielt ergänzen):
+
+```bash
+python3 - <<'PY'
+import json, pathlib, secrets
+p = pathlib.Path.home()/'.config/echo-dot-jarvis/proxy.json'
+p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+cfg = {'bind':'192.168.1.10', 'port':18791,
+       'allowed_ips':['192.168.1.50','192.168.1.51'],
+       'device_token':secrets.token_urlsafe(32)}
+# Beispiel-IPs VOR dem Start an die eigenen Host-/Dot-/Show-Adressen anpassen.
+with p.open('x') as f:  # stoppt statt bestehende Konfiguration zu überschreiben
+    p.chmod(0o600)
+    json.dump(cfg, f, indent=2)
+print('Private Konfiguration angelegt; Token wird nicht ausgegeben.')
+PY
+```
+
+Geräte-Token lokal über den sicheren Einstellungsweg an die Geräte übertragen, nicht
+öffentlich posten. In der mitgelieferten Unit zeigt `ExecStart` auf
+`%h/echo-dot-jarvis/relay/server.py`: tatsächlichen Checkout-Pfad einsetzen.
+Erst danach Unit installieren, `daemon-reload`, starten und Status/Logs prüfen.
+Eine bestehende Unit nicht vollständig durch das Beispiel ersetzen.
+
+### Fast-Path ist optional und nicht vollständig mitgeliefert
+
+`alexa-direct/smarthome_cli.py` sowie die ioBroker-Gerätezuordnung sind **externe,
+hausspezifische Komponenten**, keine Pakete in diesem Repo. Die Pfade lassen sich
+über `JARVIS_SMARTHOME_DIR` und `JARVIS_SMARTHOME_PY` setzen. Der CLI erhält den
+Satz als einzelnes Argument; letzte stdout-Zeile ist JSON, z. B.:
+
+```json
+{"ok": true, "confirmation": "Lampe geschaltet."}
+```
+
+Nur tatsächlich bestätigte Aktionen dürfen `ok=true` melden. Nicht erkannte Sätze
+liefern z. B. `{"ok":false}`. Fehlt der Resolver, fällt der Relay auf den Agenten
+zurück; dann gelten die Fast-Path-Latenzen **nicht**. Kein erfundenes Tool und keine
+fremden Datenpunkt-IDs einsetzen. Agent-Werkzeuge ebenfalls separat konfigurieren.
+IR-Geräte können trotz lokaler Auflösung weiterhin einen Alexa-/Cloud-Weg brauchen;
+„lokaler Resolver“ bedeutet nicht zwingend „gesamte Aktion offline“.
+
+### Mehrere Geräte: bekannte Grenzen
+
+Die IP-Allowlist kann Dot **und** Show enthalten. In dieser einfachen Version teilen
+sie aber **ein Geräte-Token und eine feste Gateway-User-ID** (`techo5-household`).
+Das ist weder separate Authentifizierung noch getrennte Gesprächsspeicherung je Gerät.
+Für getrennte Nutzer/Geräte müsste der Relay entsprechend erweitert werden.
+Eine früher im Beispiel hart codierte reale Seriennummer wurde entfernt; diese
+Repo-Korrektur ist **nicht** automatisch auf einen laufenden Dienst ausgerollt.
+
+Der Semaphore schützt nur den Agent-Pfad; der Resolver läuft davor. Ein zweiter
+Agent-Turn bekommt **429** statt einer Warteschlange. Der Relay ist keine
+Nearest-Device-Arbitrierung und verhindert nicht alle doppelten Smart-Home-Aktionen.
+Bei echten Aktionsfehlern/Timeouts nicht blind wiederholen: eine Aktion könnte
+bereits ausgeführt sein. Zustand prüfen, um Doppelschaltungen zu vermeiden.
+
+### Abnahme
+
+- Erreichbarkeit/Firewall nur im vertrauenswürdigen LAN; kein Portforwarding.
+- Von nicht erlaubter IP → 403; mit erlaubter IP und falschem Token → 401.
+- Gültige Anfrage über das Gerät → hörbare Antwort; Status/Dauer im Relay prüfen.
+- `GET /v1/models` ist **nicht** implementiert; dessen 501 ist kein Beweis für
+  einen defekten `POST /v1/chat/completions`-Pfad.
+- HTTP Gerät→Relay und normales Wyoming sind unverschlüsselt. Token/Audio sind
+  daher im LAN nicht Ende-zu-Ende geschützt: Netz isolieren, keine fremden Clients.
+- Geräte-/STT-Logs können Sprachinhalte enthalten, auch wenn der Relay keine Texte
+  protokolliert. Vor dem Teilen bereinigen.
