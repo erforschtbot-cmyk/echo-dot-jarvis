@@ -1,2 +1,2 @@
-aioesphomeapi>=21,<23
+aioesphomeapi==46.34.0
 Pillow>=10,<12

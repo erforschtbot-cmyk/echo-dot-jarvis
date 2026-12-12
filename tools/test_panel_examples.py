@@ -63,5 +63,44 @@ class SceneExamples(unittest.TestCase):
         self.assertTrue(any('Raum unbekannt' in x.get('text', '') for x in scene))
 
 
+class NativeLight(unittest.TestCase):
+    def setUp(self):
+        with patch.dict(sys.modules, {'aioesphomeapi': types.ModuleType('aioesphomeapi')}):
+            spec = importlib.util.spec_from_file_location('tess_light', ROOT/'host/show-panel/tess_light.py')
+            self.light = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.light)
+        self.light.NAME = 'Test'
+        self.light.TARGETS = dict(onoff='a', brightness='b', color='c')
+
+    def test_exact_mapping(self):
+        result = dict(device='Test', datapoint='a', ok=True)
+        devices = [dict(name='Test', capTargets=dict(self.light.TARGETS))]
+        self.assertTrue(self.light.matches(result, devices))
+        self.assertFalse(self.light.matches(result, devices * 2))
+        self.assertFalse(self.light.matches(dict(result, dry_run=True), devices))
+        devices[0]['capTargets']['color'] = 'other'
+        self.assertFalse(self.light.matches(result, devices))
+
+    def test_touch(self):
+        e = types.SimpleNamespace(data={'entity_id': self.light.ENTITY}, is_event=False,
+                                  service='light.toggle', data_template={})
+        self.assertEqual(self.light.decode(e), ('toggle', None))
+        e.service = 'light.turn_on'
+        for field, value, expected in [('brightness_pct', '75', ('brightness', 75)),
+                                       ('hs_color', '[120, 100]', ('color', '#00FF00')),
+                                       ('color_temp_kelvin', '6500', ('color', '#FFFFFF')),
+                                       ('brightness_pct', '101', None)]:
+            e.data_template = {field: '{{ ' + value + ' }}'}
+            self.assertEqual(self.light.decode(e), expected)
+        e.service = 'light.toggle'
+        e.data['entity_id'] = 'other'
+        self.assertIsNone(self.light.decode(e))
+
+    def test_switch_and_readback(self):
+        with patch.object(self.light, 'io', side_effect=[True, None, False]) as io, patch.object(self.light.time, 'sleep'):
+            self.light.change(('toggle', None))
+            self.assertEqual([x.args for x in io.call_args_list], [('onoff',), ('onoff', False), ('onoff',)])
+
+
 if __name__ == '__main__':
     unittest.main()

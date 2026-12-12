@@ -77,7 +77,7 @@ welcher Text“ liegt ausschließlich auf dem Host.
 |---|---|
 | Show | TECHO5 mit `screen`, `screen.full`, `look1`; hier Show 5 Gen 1, kein Dot |
 | Add-on-API | Port `6053/tcp`; Show per SSH erreichbar |
-| Host | Linux, Python 3.10+, venv, DejaVu Sans/Bold, Internet; Go für den Add-on-Build |
+| Host | Linux, Python 3.11+, venv, DejaVu Sans/Bold, Internet; Go für den Add-on-Build |
 | Add-on | eigener Build; **nicht** im signierten Katalog |
 | Rechte | SSH als `root` für die manuelle Add-on-Installation |
 | Netz | Host muss `18090/tcp` am Show erreichen; Show muss `18091/tcp` am Host erreichen |
@@ -385,7 +385,7 @@ POST nicht mehr abschicken. Details: [`smarthome-hook.md`](../host/show-panel/sm
 
 ### Toggle und Stepper
 
-Touch-Events der Geräteseite kommen am Bildzyklus-Port `18091` an. Der
+Touch-Events der Add-on-Geräteseite kommen am Bildzyklus-Port `18091` an. Der
 Bildzyklus leitet `light`, `dim`, `setpoint`, `device_toggle` und `color_*` an
 `http://127.0.0.1:18094/event` weiter. Der Geräte-Dienst schreibt den
 ioBroker-Datenpunkt und schickt die aktualisierte Szene.
@@ -433,6 +433,36 @@ nach 60 Sekunden Uhr. Erst danach mit Freigabe Toggle/Stepper/Presets physisch
 prüfen, den alten Zustand wiederherstellen und das Ergebnis dokumentieren.
 Bei einem reinen Sensor gibt es keinen Schaltbefehl als Auslöser; die Anzeige
 muss separat angefordert werden. Der Hook allein baut kein Sensor-Dashboard.
+
+### Native Lichtkachel mit Tessera
+
+Für eine RGB-Lampe verwendet [tess_light.py](../host/show-panel/tess_light.py) die
+Bedienelemente des Show selbst (TECHO5 v1.6.73). Kein Home Assistant und kein
+OpenClaw-Patch nötig. Der Katalog stammt von `:8088`, Lesen und Schreiben läuft
+weiterhin über die ioBroker Simple API. Andere Geräte nutzen die bisherigen Seiten.
+
+1. Auf dem Show über die ESPHome-API den Schalter `tessera_screen` („Tessera screen“)
+   nach Freigabe aktivieren. Der TECHO5-Dienst startet neu. `screen_message`,
+   `dashboard_show_view` und `dashboard_hide` müssen danach verfügbar sein.
+   Nur mit freiem Tessera-Layout einrichten; eine fremde Layoutrevision wird nicht
+   überschrieben. Das gilt auch bei späterer Änderung der Zuordnung.
+2. In [der Geräte-Unit](../host/show-panel/echo-show-device.service) die vier
+   `TESSERA_`-Zeilen aktivieren und ersetzen: `LIGHT_NAME` ist der exakte eindeutige
+   Katalogname, `ONOFF`, `BRIGHTNESS`, `COLOR` sind die drei IDs aus `capTargets`
+   (`onoff`: boolesch, `brightness`: 0–100, `color`: `#RRGGBB`). Keine Beispielwerte
+   übernehmen. Abhängigkeiten aus `host/show-panel/requirements.txt` in `.venv-panel`
+   aktualisieren. `systemctl --user daemon-reload` und `systemctl --user restart echo-show-device`.
+3. Nach Freigabe per Sprache schalten. Der Hook muss `ok`, `device` und einen
+   passenden `datapoint` liefern. Antippen schaltet, Wischen dimmt, langes Drücken
+   öffnet den Farb- und Weißbalken. Weißtöne sind RGB-Näherungen, keine direkte
+   Kelvin-Steuerung. Wirkung und Rückmeldung prüfen, vorherigen Zustand wiederherstellen.
+
+Während der Geräteanzeige (Standard 60 s) empfängt der Host Touch direkt über die
+verschlüsselte ESPHome-Verbindung auf Port 6053. `subscribe_service_calls` **und**
+`subscribe_states` sind nötig. Bei rein visueller Reaktion im Journal nach
+`Tessera state subscription ready`, `Tessera received` und `Tessera touch` suchen.
+Ein verzögerter Rücklesewert ist möglich. Ohne passende Zuordnung oder bei Fehlern
+bleibt die Add-on-Seite der Rückfallweg. Der Bilderzyklus bleibt aktiv.
 
 ## 9. Erinnerungen per Sprache
 

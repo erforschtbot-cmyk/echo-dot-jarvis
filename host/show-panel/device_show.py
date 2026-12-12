@@ -363,7 +363,17 @@ def show(result):
         my = generation
     HOLD.parent.mkdir(parents=True, exist_ok=True)
     HOLD.write_text(str(time.time()), encoding="utf-8")
+    native = False
     try:
+        import tess_light
+        if tess_light.matches(result, devices):
+            try:
+                asyncio.run(tess_light.run(lambda: generation == my, SECONDS))
+                native = True
+                return
+            except Exception as exc:
+                print('Tessera fallback:', repr(exc), flush=True)
+                if generation != my: return
         scene = scene_for(result)
         panel_post("/scene", scene)
         asyncio.run(command("show"))
@@ -374,7 +384,7 @@ def show(result):
         with lock:
             current = generation == my
         try:
-            if current:
+            if current and not native:
                 asyncio.run(command("close"))
         except Exception:
             pass

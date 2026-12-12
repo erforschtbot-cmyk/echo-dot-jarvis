@@ -253,7 +253,10 @@ Nur Show: [Show-Panel](show-panel.md). Dot hat keinen Bildschirm.
 6. Eine passende Geräteseite anzeigen, dann Bedienung pro vorhandener Fähigkeit
    einzeln und mit Freigabe testen. Grenzen in der Panel-Anleitung beachten.
 
-**Abhängigkeit:** Gerätetouches laufen durch `image_cycle.py` auf **18091** zum
+Bei passender RGB-Lampe die [native Lichtkachel](show-panel.md#native-lichtkachel-mit-tessera)
+mit Ein/Aus, Wischen und langem Druck testen. Ihr Touch-Rückweg läuft direkt über ESPHome.
+
+**Abhängigkeit:** Add-on-Gerätetouches laufen durch `image_cycle.py` auf **18091** zum
 Gerätedienst auf **18094**. Bilddienst nicht einfach abschalten, wenn Buttons
 weiter funktionieren sollen. Aktuell kein separater Event-only-Modus.
 

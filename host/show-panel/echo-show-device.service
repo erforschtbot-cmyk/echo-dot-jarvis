@@ -13,6 +13,11 @@ Environment=ECHO_DEVICE_API=http://127.0.0.1:8088/api/devices
 Environment=ECHO_DEVICE_EVENT_PORT=18094
 Environment=ECHO_DEVICE_SECONDS=60
 Environment=IOBROKER_URL=http://192.168.1.10:8087
+# Match these against one RGB lamp in /api/devices (see docs/show-panel.md).
+# Environment="TESSERA_LIGHT_NAME=YOUR EXACT NAME"
+# Environment=TESSERA_ONOFF=YOUR_SWITCH_ID
+# Environment=TESSERA_BRIGHTNESS=YOUR_PERCENT_ID
+# Environment=TESSERA_COLOR=YOUR_RGB_ID
 ExecStart=%h/echo-dot-jarvis/.venv-panel/bin/python %h/echo-dot-jarvis/host/show-panel/device_show.py
 Restart=on-failure
 RestartSec=10
