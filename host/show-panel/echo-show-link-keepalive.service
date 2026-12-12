@@ -6,7 +6,7 @@ After=network-online.target
 Type=simple
 Environment=ECHO_SHOW_IP=192.168.1.50
 Environment=ECHO_SHOW_KEY=%h/echo-dot-install/techo5/backups/<SERIAL>/home-assistant.key
-ExecStart=%h/.cache/echo-show-api-venv/bin/python %h/echo-dot-jarvis/host/show-panel/keepalive.py
+ExecStart=%h/echo-dot-jarvis/.venv-panel/bin/python %h/echo-dot-jarvis/host/show-panel/keepalive.py
 Restart=on-failure
 RestartSec=10
 

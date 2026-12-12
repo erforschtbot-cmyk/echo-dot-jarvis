@@ -36,10 +36,7 @@ devices_ready = threading.Event()
 current_result = None
 lock = threading.Lock()
 generation = 0
-ROOM_OVERRIDES = {
-    "monitor": "Arbeitszimmer",
-    "monitorlicht": "Arbeitszimmer",
-}
+
 
 
 def panel_post(path, obj):
@@ -60,7 +57,7 @@ def panel_post(path, obj):
 def get_plain(target):
     if not target:
         return None
-    base = os.environ.get("IOBROKER_URL", "http://192.168.178.24:8087")
+    base = os.environ.get("IOBROKER_URL", "http://127.0.0.1:8087")
     u = base.rstrip("/") + "/getPlainValue/" + urllib.parse.quote(target, safe="")
     try:
         with urllib.request.urlopen(u, timeout=5) as r:
@@ -180,7 +177,7 @@ def number_range(target, default_low=10.0, default_high=30.0):
 def set_plain(target, value):
     if not target:
         return
-    base = os.environ.get("IOBROKER_URL", "http://192.168.178.24:8087")
+    base = os.environ.get("IOBROKER_URL", "http://127.0.0.1:8087")
     val = str(value).lower() if isinstance(value, bool) else str(value)
     u = (base.rstrip("/") + "/set/" + urllib.parse.quote(target, safe="")
          + "?value=" + urllib.parse.quote(val, safe=""))
@@ -208,7 +205,7 @@ def scene_for(result):
     dev = find_device(name) or {}
     caps = dev.get("capTargets") or {}
     capset = set(dev.get("caps") or [])
-    room = dev.get("room") or result.get("room") or ROOM_OVERRIDES.get(name.casefold(), "")
+    room = dev.get("room") or result.get("room") or ""
     kind, icon = kind_of(dev, name)
     value = current_value(result, dev, "onoff")
     if isinstance(result.get("value"), bool):

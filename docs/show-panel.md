@@ -9,6 +9,11 @@ Textseite öffnet. Es gibt keinen Browser und kein Home Assistant.
 Der Show ist dabei ein **dünner Anzeige-Client**: Er speichert keine Geräte, keine
 Räume und keine Inhalte. Der Host hält alles und schickt nur die aktuelle Seite.
 
+> **Optionaler Ausbau nach dem Sprachtest:** Einstieg und Reihenfolge stehen in
+> [START-HERE.md](START-HERE.md). Zuerst Bild/Touch abnehmen, danach Gerätebedienung.
+> Der dokumentierte Hardwaretest ist Show 5 Gen 1. Andere Shows nicht allein
+> aufgrund gleicher Architektur als getestet behandeln.
+
 ## 0. Warum dieser Aufbau
 
 Der frühere Weg über `notify_picture` konnte keine Links und kein Scrollen. Der Weg
@@ -68,9 +73,9 @@ welcher Text“ liegt ausschließlich auf dem Host.
 
 | Was | Anforderung |
 |---|---|
-| Show | TECHO5, `screen`, `screen.full`, `look1`; Show 5/8 (kein Dot) |
+| Show | TECHO5 mit `screen`, `screen.full`, `look1`; hier Show 5 Gen 1, kein Dot |
 | Add-on-API | Port `6053/tcp`; Show per SSH erreichbar |
-| Host | Linux, Python 3.10+, `python3-venv`, Internetzugang |
+| Host | Linux, Python 3.10+, venv, DejaVu Sans/Bold, Internet; Go für den Add-on-Build |
 | Add-on | eigener Build; **nicht** im signierten Katalog |
 | Rechte | SSH als `root` für die manuelle Add-on-Installation |
 | Netz | Host muss `18090/tcp` am Show erreichen; Show muss `18091/tcp` am Host erreichen |
@@ -84,7 +89,12 @@ ein Backup der Add-on-Verzeichnisse und der Show-Einstellungen anlegen.
 ### 4.1 Bauen
 
 Voraussetzung: ein TECHO5-Checkout mit `echod/pkg/addonapi` (das Projekt
-`github.com/HuskerMinion/techo5`).
+`github.com/HuskerMinion/techo5`). Vorhandenen Checkout wiederverwenden. Der
+Installations-Pin der Show-Anleitung ist nicht automatisch ein geprüfter SDK-Pin
+für dieses spätere Add-on. `go.mod.example` verlangt Go **1.27.0**; Toolchain und
+SDK-API vorab prüfen. Ein exakt reproduzierbarer SDK-/Toolchain-Build ist hier
+noch nicht vollständig gepinnt. Bei fehlenden APIs stoppen, nicht die laufende
+Firmware nur auf Verdacht aktualisieren.
 
 ```bash
 cd host/show-panel/addon
@@ -102,11 +112,9 @@ passende Architektur wählen; das Add-on muss statisch gelinkt sein.
 
 ### 4.2 Auf den Show kopieren
 
-Die Seriennummer aus dem Installer-Backup ermitteln:
-
-```bash
-ls "$HOME/echo-dot-install/techo5/backups"
-```
+Den tatsächlichen Backup-Pfad der eigenen Installation verwenden. Der
+`home-assistant.key` darin ist der private ESPHome-Noise-PSK, auch ohne HA.
+Die Seriennummer ist kein frei kopierbarer Beispielwert.
 
 Dann auf dem Show (Beispiel, `<SHOW-IP>` und `<SERIAL>` ersetzen):
 
@@ -130,6 +138,10 @@ In `installed.json` vorher:
 - `arch` passend setzen (`arm64`),
 - `agreed` muss zu `addon.json` passen.
 
+**Vorher vorhandene `installed.json`/UID-Dateien und `next-uid` lesen.** `30003`
+ist nur ein Beispiel: nicht verwenden, wenn belegt. Den bisherigen Zähler nie
+zurücksetzen. Alle folgenden UID-Werte müssen zur tatsächlich freien UID passen.
+
 Die UID muss auch in `/data/techo5-addons/techo5-roompanel/uid` stehen; `next-uid`
 auf die nächste freie UID setzen:
 
@@ -145,12 +157,16 @@ Konfiguration für den Event-Rückweg (nur Endpoint, **keine Geräteliste**):
 ssh root@$SHOW 'cat > /data/techo5-addons/techo5-roompanel/state/config.json' <<'JSON'
 {
   "event_url": "http://<HOST-IP>:18091/event",
-  "token": "change-me",
+  "token": "",
   "port": 18090
 }
 JSON
 ssh root@$SHOW 'chown 30003:30003 /data/techo5-addons/techo5-roompanel/state/config.json'
 ```
+
+Das `token`-Feld bietet im aktuellen Prototyp **keinen wirksamen Zugriffsschutz**;
+Host und Add-on prüfen diese Requests nicht authentifiziert. Firewall/Netzisolation
+sind erforderlich; siehe Sicherheit unten.
 
 ### 4.3 Daemon neu starten
 
@@ -174,27 +190,35 @@ Erwartet: Prozess läuft als UID `30003`, Port `18090` lauscht, Log zeigt
 ## 5. Host-Dienst einrichten
 
 ```bash
-git clone https://github.com/erforschtbot-cmyk/echo-dot-jarvis.git
-cd echo-dot-jarvis
+# Im bereits vorhandenen Checkout dieses Repos:
+cd /pfad/zum/echo-dot-jarvis
 python3 -m venv .venv-panel
 .venv-panel/bin/python -m pip install -r host/show-panel/requirements.txt
 ```
 
-Umgebungsvariablen und Dienst (Beispielwerte ersetzen):
+Schriften mit `fc-match 'DejaVu Sans'` und `fc-match 'DejaVu Sans:bold'`
+prüfen; Distributionspaket z. B. `fonts-dejavu-core` (Debian/Ubuntu) oder
+`ttf-dejavu` (Arch). Nicht den alten `show-mix`-Dienst zusätzlich installieren.
+
+Umgebungsvariablen und Dienst (Beispielwerte ersetzen). Vorhandene Units erst
+sichern und gezielt ergänzen, nicht überschreiben:
 
 ```bash
 mkdir -p "$HOME/.config/systemd/user"
 cp host/show-panel/echo-show-image-cycle.service "$HOME/.config/systemd/user/"
 cp host/show-panel/echo-show-link-keepalive.service "$HOME/.config/systemd/user/"
-cp host/show-panel/echo-show-device.service "$HOME/.config/systemd/user/"
 ```
 
-In beiden Units ersetzen:
+In den jeweiligen Units ersetzen:
 
 - `ECHO_SHOW_IP` → IP des Show
 - `ECHO_SHOW_KEY` → Pfad zum `home-assistant.key`
 - `ECHO_PANEL_URL` → `http://<SHOW-IP>:18090`
-- `ExecStart` → Pfad zu diesem Checkout und zur venv
+- `ExecStart` → Pfad zu diesem Checkout und `.venv-panel/bin/python`
+- nur Gerätedienst: `ECHO_DEVICE_API` → Geräteverwaltung, `IOBROKER_URL` → eigene Simple API
+
+Zunächst nur Bildzyklus und Keepalive installieren. Den Gerätedienst erst nach
+Abschnitt 8 ergänzen, nicht ohne Katalog/Resolver automatisch starten.
 
 Aktivieren:
 
@@ -202,7 +226,6 @@ Aktivieren:
 systemctl --user daemon-reload
 systemctl --user enable --now echo-show-image-cycle.service
 systemctl --user enable --now echo-show-link-keepalive.service
-systemctl --user enable --now echo-show-device.service
 loginctl enable-linger "$USER"
 ```
 
@@ -254,7 +277,7 @@ Die Canvas-Szene:
   "slots": [
     {
       "id": "slot_text",
-      "box": [0.02, 0.02, 0.30, 0.18],
+      "box": [0.02, 0.09, 0.30, 0.18],
       "block": {
         "type": "button",
         "id": "text",
@@ -287,7 +310,9 @@ Textseite:
 ## 8. Gerätebedienfeld nach einem Sprachbefehl
 
 Nach einem erfolgreichen Schaltbefehl zeigt der Show eine native Geräteseite:
-fullscreen, 60 Sekunden, danach wieder Uhr. Der Bildzyklus pausiert so lange.
+fullscreen, 60 Sekunden, danach wieder Uhr. Die Hold-Datei verhindert neue
+Bildstarts. Überschneidungen mit einer schon geöffneten Bild-/Textseite sind
+noch nicht vollständig abgesichert; siehe [Prüfbefunde](documentation-audit.md).
 
 ### Quelle
 
@@ -308,28 +333,39 @@ http://<IOBROKER>:8087/set/<datenpunkt>?value=<wert>
 
 ### Typen und Bedienung
 
-Die Zuordnung erfolgt **über Fähigkeiten und Datenpunkte**, nicht über den
-Gerätenamen. Der Name ist nur die Überschrift. So funktioniert derselbe Code für
-jedes Gerät derselben Art.
+Die **Bedienelemente** richten sich nach `caps` und `capTargets`. Namen sind
+frei wählbar, keine Einrichtungsvoraussetzung. Typtext/Icon enthalten im aktuellen
+Code noch Namensheuristiken; die vollständige namenunabhängige Klassifizierung
+ist noch nicht umgesetzt. Keine Fähigkeiten aus dem Namen allein versprechen.
 
-| Geräteart | Erkennung | Anzeige |
-|---|---|---|
-| Schalter/Steckdose | `onoff` oder `powerState`, sonst nichts | Toggle, Status |
-| Dimmer/Licht | `brightness`, `color`, `colortemp` | Toggle, Helligkeits-Stepper, Farb-Presets |
-| Thermostat | `setpoint`, zusätzlich `temperature` | Toggle, Sollwert-Stepper, Istwert; Bereich aus `min`/`max`, sonst 0–100 °C |
-| Temperatursensor | nur `temperature` | Istwert |
-| Rollladen | `position` | Positions-Stepper |
-| Media/TV | `powerState` plus Name/Fallback | Status, Ein/Aus |
-| Unbekannt | keine passende Fähigkeit | Name, Typ, Raum, Status |
+| Geräteart | Tatsächlich implementierter Stand |
+|---|---|
+| Schalter | Toggle bei `onoff`/`powerState`; Schreibziel `capTargets.onoff` nötig |
+| Dimmer | `brightness`: 0–100 %, Schritt 5; zusätzlich Toggle, braucht eigenes Ein/Aus-Ziel |
+| Farblicht | Dimmer-Zweig plus `color`: Warm/Neutral/Kalt/Rot/Gelb/Blau als RGB-Hex-Presets |
+| Thermostat | `setpoint`: Sollwert-Stepper, Schritt 0,5 °C; optional Istwert `temperature`; Toggle benötigt `onoff` |
+| Temperatursensor | `temperature` ohne `onoff`: Istwertanzeige; nur lesen |
+| Rollladen | Typbezeichnung vorhanden, **Positions-Stepper/Schreibweg noch nicht implementiert** |
+| Unbekannt | generische Seite/Fallback; nicht als sicher bedienbar abgenommen |
 
-Die konkreten Datenpunkte stehen in `capTargets`. Der Bereich eines Sollwerts
-kommt aus dem ioBroker-Objekt (`common.min`/`common.max`); fehlt er, gilt
-0–100 °C. Ein Gerät wird also nicht wegen seines Namens, sondern wegen seiner
-Fähigkeiten bedient.
+**Adaptervertrag vor Bedienung prüfen:** `caps` muss die verwendeten Fähigkeiten
+enthalten, `capTargets` deren echte Datenpunkte. Bool für Ein/Aus; Helligkeit
+0–100 als Zahl; Temperatur in °C. Der Thermostatbereich wird aus
+`common.min`/`common.max` gelesen, sonst fällt die Anzeige auf 0–100 °C zurück.
+Dieser Fallback ist **keine Sicherheitsfreigabe** für einen Aktor: vor Schreibtests
+reale Grenzen und Einheit prüfen. Geräte mit anderen Skalen benötigen Anpassung.
 
-Farb-Presets setzen den `color`-Datenpunkt als Hex-Wert. Die Helligkeit geht auf
-`brightness`, Ein/Aus auf `onoff`. Bei einem echten Farbkreis bräuchte es ein
-`panel`-Add-on; hier sind es Presets.
+`color` muss `#RRGGBB` akzeptieren. Warm/Neutral/Kalt sind RGB-Mischfarben,
+**keine Kelvin-/Mired-Steuerung**. Ein reines `colortemp`-Gerät kann derzeit
+Presets anzeigen, hat aber ohne `capTargets.color` keinen passenden Schreibweg.
+Reines Farblicht ohne `brightness` bekommt noch keinen eigenen Farbzweig.
+Kein Farbkreis, keine echten Slider; Stepper bedeutet −/＋ in festen Schritten.
+
+Der Gerätekatalog wird beim Dienststart geladen, nicht laufend aktualisiert.
+Nach Katalogänderungen Gerätedienst kontrolliert neu starten. Eindeutige Namen
+verwenden; der Fallback sucht auch Teilnamen. Anzeigen können Ergebniswerte
+übernehmen, ohne erfolgreichen Readback: **Buttonfarbe/HTTP 200 beweisen keine
+physische Wirkung**. Auch spezielle IR-/Szenenaktoren nicht blind direkt schalten.
 
 ### Auslöser
 
@@ -345,7 +381,7 @@ if display_url and out.get("ok") and not dry and not out.get("query") and out.ge
 Kein Daemon-Thread: Der Prozess endet sofort nach dem JSON; ein Thread würde den
 POST nicht mehr abschicken. Details: [`smarthome-hook.md`](../host/show-panel/smarthome-hook.md).
 
-### Toggle und Slider
+### Toggle und Stepper
 
 Touch-Events der Geräteseite kommen am Bildzyklus-Port `18091` an. Der
 Bildzyklus leitet `light`, `dim`, `setpoint`, `device_toggle` und `color_*` an
@@ -364,17 +400,37 @@ ioBroker-Datenpunkt und schickt die aktualisierte Szene.
 wird sie entfernt. Bei einem Neustart des Geräte-Dienstes wird eine alte Hold-Datei
 beim Start gelöscht.
 
-### Test
+### Einrichtung und Test
+
+Voraussetzung: Schritt 7 der [Startanleitung](START-HERE.md), ein geprüfter
+Katalog und der erfolgreiche Bild-/Touch-Test oben.
+
+1. `echo-show-device.service` in die User-Units übernehmen und IP, Key,
+   `ECHO_DEVICE_API`, `IOBROKER_URL` und Python-Pfad anpassen.
+2. `.venv-panel` braucht für den Resolver-Fallback zusätzlich die Pakete des
+   Resolvers. Beim dokumentierten Pin: `hassil==3.12.1`, `pyyaml==6.0.3`.
+   `toggle()` verwendet denselben Interpreter wie der Gerätedienst, nicht
+   automatisch `JARVIS_SMARTHOME_PY` aus dem Relay.
+3. Den [Hook](../host/show-panel/smarthome-hook.md) in den tatsächlich benutzten
+   Resolver einfügen. Der Echo-only-Installer installiert diesen Hook **nicht**
+   automatisch; ein späterer Resolver-Update kann ihn überschreiben.
+4. `systemctl --user daemon-reload`, danach
+   `systemctl --user enable --now echo-show-device.service`.
+5. Log prüfen: Katalog geladen. `/health` allein beweist das nicht.
+6. Anzeige ohne Schalten testen (einen **exakten Namen aus dem eigenen Katalog** einsetzen):
 
 ```bash
-# Geräteseite ohne Schalten simulieren:
-curl -s -X POST -H 'Content-Type: application/json' \
-  -d '{"ok":true,"device":"Licht Arbeitszimmer","value":true,"brightness":40}' \
+curl --fail-with-body -X POST -H 'Content-Type: application/json' \
+  -d '{"ok":true,"device":"<EXAKTER-KATALOGNAME>","value":false}' \
   http://127.0.0.1:18094/show
 ```
 
-Erwartet: fullscreen „Licht Arbeitszimmer“ mit Toggle, Helligkeit und
-Farb-Presets, nach 60 s Uhr.
+Das zeigt einen simulierten Ergebniszustand, nicht zwingend den realen Zustand.
+Erwartet: die zur **wirklich vorhandenen Fähigkeit** passende Vollbildseite,
+nach 60 Sekunden Uhr. Erst danach mit Freigabe Toggle/Stepper/Presets physisch
+prüfen, den alten Zustand wiederherstellen und das Ergebnis dokumentieren.
+Bei einem reinen Sensor gibt es keinen Schaltbefehl als Auslöser; die Anzeige
+muss separat angefordert werden. Der Hook allein baut kein Sensor-Dashboard.
 
 ## 9. Erinnerungen per Sprache
 
@@ -402,6 +458,13 @@ Der Relay antwortet mit einer kurzen Bestätigung. Zur Erinnerungszeit klingelt
 der Show und zeigt den Text als Karte. **Ohne Home Assistant wird der Text nicht
 vorgelesen**; TECHO5 nutzt dafür Home Assistant. Die Erinnerung selbst, Ton und
 Karte funktionieren ohne HA.
+
+Ziel ist immer der über `ECHO_SHOW_IP` konfigurierte Show des Dienstes auf
+`127.0.0.1:18094`, unabhängig davon, welcher Echo gesprochen hat. Das ist keine
+Erinnerung pro Gerät. Ohne diesen Dienst gibt es keinen lokalen Erinnerungsweg;
+der Satz fällt gegebenenfalls an den Agenten, dessen Möglichkeiten separat gelten.
+Host-/Show-Zeitzone und `reminder_set` müssen geprüft sein. Ziffern werden erkannt;
+ausgeschriebene Zahlwörter, z. B. „sechs“, sind im Parser nicht abgedeckt.
 
 Der Parser ist absichtlich klein: keine Datumsangaben, keine Wiederholungen und
 keine komplizierten Formulierungen. Alles andere geht an den Agenten.
@@ -465,8 +528,11 @@ Erwartet:
 
 - Das Add-on ist **nicht katalog-signiert**. Es läuft als eigener Benutzer, aber der
   Betreiber vertraut dem Binary.
-- `/scene` und `/image` sind im Prototyp **ohne Authentifizierung**. Nur im
-  vertrauenswürdigen LAN betreiben; keine Ports ins Internet weiterleiten.
+- `/scene`, `/image` und die Host-Endpunkte **18091/18094** sind im Prototyp
+  **ohne Authentifizierung**. 18094 bindet ebenfalls an `0.0.0.0`; darüber sind
+  Geräteaktionen und Erinnerungen auslösbar. Per Firewall 18094 nur lokal und
+  18091 nur für den Show zulassen; 18090 am Show nur für den Host. Kein Internet,
+  kein Zugriff für unberechtigte LAN-Clients. Das `token`-Feld löst dies nicht.
 - Das Add-on speichert keine Geräte. Nur die aktuelle Szene und hochgeladene Bilder
   liegen im RAM; nach einem Neustart müssen sie neu gesendet werden.
 - `screen.full` hat keinen Namen-Balken; das X bleibt als Ausgang. Ein Neustart des
@@ -479,15 +545,20 @@ Erwartet:
 
 ## 14. Entfernen / Rückweg
 
+Zuerst den Display-Hook deaktivieren (`DEVICE_DISPLAY_URL` leer im aufrufenden
+Dienst setzen) bzw. gesichert entfernen. Dann alle drei Dienste stoppen:
+
 ```bash
+systemctl --user disable --now echo-show-device.service
 systemctl --user disable --now echo-show-image-cycle.service
 systemctl --user disable --now echo-show-link-keepalive.service
-ssh root@<SHOW-IP> 'rm -rf /data/techo5-addons/techo5-roompanel'
-ssh root@<SHOW-IP> 'pid=$(ps | awk "/[t]echo5 run/{print \$1; exit}"); kill $pid'
 ```
 
-Danach zeigt der Show wieder die normale Uhr. Der alte `notify_picture`-Dienst ist
-nicht nötig; er kann deaktiviert bleiben.
+Das Add-on möglichst über die vorgesehene Geräteverwaltung deaktivieren. Bei
+manueller Entfernung zuerst das Verzeichnis privat sichern, nur das eigene
+`techo5-roompanel` entfernen und den Show-Daemon kontrolliert neu starten.
+Keine pauschalen Löschbefehle auf fremde Add-on-Verzeichnisse anwenden. Prüfen,
+dass die Uhr wieder sichtbar ist. Vorzustand des Lingering nicht ungefragt ändern.
 
 ## 15. Quellen
 

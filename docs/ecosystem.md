@@ -114,18 +114,14 @@ entwickelt und auf dem Dot nicht zuverlässig (siehe Abschnitt „Fork-Test" im 
 
 ## Der Fast-Path – warum er existiert
 
-Ein Agenten-Turn kostet 3–4 s (Modell, Werkzeuge, Antwort). Für „Schalte den Monitor aus"
-ist das unnötig. Deshalb:
+Der optionale lokale Resolver bearbeitet eindeutige Gerätebefehle ohne Modell:
 
-1. Das Relay gibt den Satz an `alexa-direct/smarthome_cli.py` – denselben Resolver, den die
-   XiaoZhi-Geräte nutzen.
-2. Der Resolver schreibt die Geräte-Datenpunkte direkt (kein Alexa-Umweg, kein Modell).
-3. Antwort: sein Bestätigungstext („Monitor geschaltet."), den der Dot sofort spricht.
-4. Regeln, die über das reine Schalten hinausgehen (z. B. die Monitor-Zusatzszene), liegen
-   in `control.py` und wirken dadurch auf **jedem** Sprachweg gleich.
-5. IR-Geräte (Monitor) lassen sich nicht über `powerState` schalten – dort geht ein
-   Alexa-Sprachbefehl (`Commands.textCommand`) raus, danach die Szene.
-6. Passt er nicht (Frage, „und", Komma, Fragezeichen), geht alles normal an den Agenten.
+1. Relay → `alexa-direct/smarthome_cli.py` → passender Datenpunkt/Adapter.
+2. Bestätigtes Ergebnis → kurzer gesprochener Antworttext.
+3. Gemeinsame Sonderregeln gehören in `control.py`, nicht in einzelne Frontends.
+4. IR-/Cloud-Aktoren können einen speziellen Adapterbefehl brauchen. Ein direktes
+   Zustandsschreiben oder HTTP 200 beweist keine reale Wirkung.
+5. Nicht aufgelöste Sätze gehen an den Agenten; dessen Werkzeuge separat einrichten.
 
 Der historische Aufbau nutzt denselben lokalen Resolver für beide Wege. Dessen
 hausabhängige Gerätezuordnung ist nicht in diesem Repo enthalten. Der Relay ist
@@ -158,7 +154,7 @@ Dieses Repo implementiert **keinen** Realtime-Audio-Proxy.
 
 Wakeword/VAD laufen am Gerät; das Transkript im beschriebenen direkten Aufbau
 kommt vom Host-STT. Ein schnell erscheinender Text beweist kein lokales STT.
-Nachhören 3/0 verändert nur das Fenster **nach** der Antwort, nicht den Audio-
+Nachhören verändert nur das Verhalten **nach** der Antwort, nicht den Audio-
 Transport oder die Rechenzeit davor. Nearest-Nachweis: [Show, Abschnitt 9](echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte).
 
 Beim Host-STT/TTS bleibt Audio im LAN. An einen externen Modellanbieter können

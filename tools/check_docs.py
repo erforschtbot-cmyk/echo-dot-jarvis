@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = [ROOT / 'README.md', ROOT / '.gitignore']
-for folder in ('config', 'docs', 'host', 'relay', 'tools'):
+for folder in ('config', 'docs', 'host', 'relay', 'scripts', 'tools'):
     PATHS += [p for p in (ROOT / folder).rglob('*')
               if p.is_file() and p.suffix in ('.md', '.json', '.py', '.sh', '.txt', '.service')
               and '__pycache__' not in p.parts]

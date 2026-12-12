@@ -3,8 +3,8 @@
   "port": 18791,
   "allowed_ips": ["192.168.1.50", "192.168.1.51"],
   "devices": {
-    "192.168.1.50": "echo-dot-office",
-    "192.168.1.51": "echo-show-office"
+    "192.168.1.50": "echo-dot-1",
+    "192.168.1.51": "echo-show-1"
   },
   "device_token": "CHANGE-ME-long-random-token"
 }

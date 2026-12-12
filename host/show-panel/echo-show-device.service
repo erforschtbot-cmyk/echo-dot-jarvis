@@ -13,7 +13,7 @@ Environment=ECHO_DEVICE_API=http://127.0.0.1:8088/api/devices
 Environment=ECHO_DEVICE_EVENT_PORT=18094
 Environment=ECHO_DEVICE_SECONDS=60
 Environment=IOBROKER_URL=http://192.168.1.10:8087
-ExecStart=%h/.cache/echo-show-api-venv/bin/python %h/echo-dot-jarvis/host/show-panel/device_show.py
+ExecStart=%h/echo-dot-jarvis/.venv-panel/bin/python %h/echo-dot-jarvis/host/show-panel/device_show.py
 Restart=on-failure
 RestartSec=10
 

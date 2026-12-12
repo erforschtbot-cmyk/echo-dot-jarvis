@@ -7,26 +7,23 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
 > Dieses Repository dokumentiert einen real gebauten und getesteten Aufbau. Gerätespezifische
 > Kennungen, Tokens und Schlüssel sind absichtlich **nicht** enthalten.
 
-## Neu hier? Den richtigen Einstieg wählen
+## Neu hier? Genau hier anfangen
 
-- **Echo Show 5, 1. Gen, H23K37 / CHECKERS:** [vollständige Show-Anleitung](docs/echo-show-5.md).
-  Nicht die Dot-Flashbefehle unten benutzen! Getestet: TECHO5 **v1.6.72**.
-- **Echo Dot 2 / BISCUIT:** die folgenden Dot-spezifischen Installationsabschnitte.
-  Dokumentierter Stand: **v1.0.91**, kein automatisch behauptetes Update.
-- **Neue KI / neuer Rechner:** zuerst [Übergabe, Voraussetzungen und Grenzen](docs/ai-handoff.md),
-  danach [Gesamtsystem](docs/ecosystem.md), [Host-Dienste](docs/host-services.md)
-  und [Relay](relay/README.md).
-- **Nachhören 3 Sekunden / unbegrenzt, Realtime und Geräte-Abstimmung:**
-  [Erklärung und Nachweise](docs/echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte).
-- **Komplettes System von null – Echos, andere Jarvis-/XiaoZhi-Geräte, OpenClaw und Webseite:**
-  [gemeinsamer Aufbau und Entscheidungsweg](docs/jarvis-complete-from-zero.md).
-- **Nur Echos, aber Geräteverwaltung im Browser (`:8088`) gewünscht:**
-  [Echo-only-Installer, Dateien, Gruppen und Tests](docs/smarthome-webui.md).
-- **Vollbildkarten auf dem Show (News, Film, Rezept, Wissen, alle 5 Minuten):**
-  [Thin Client mit Bild, Textseite und Uhr](docs/show-panel.md).
+**[Start hier: verbindliche Reihenfolge für eine KI ohne Vorwissen](docs/START-HERE.md)**
 
-Stand der Ergänzung: **2026-12-11**. Anleitungen enthalten ausdrücklich noch offene
-Abnahmeprüfungen statt unbestätigte Zustände als fertig auszugeben.
+Voraussetzung: OpenClaw und ein Modell laufen. Erst Sprache funktionsfähig machen,
+danach optional Smart Home und Show-Anzeige. Die Startseite führt jeweils zum
+passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
+
+Die folgenden Installationsabschnitte gelten **nur für Dot 2 / BISCUIT**.
+Für **Show 5 Gen 1 / CHECKERS** ausschließlich die [Show-Anleitung](docs/echo-show-5.md)
+verwenden. Andere Generationen sind hier kein abgenommener Installationsweg.
+
+Weitere Referenzen: [Host-Dienste](docs/host-services.md), [Relay](relay/README.md),
+[Geräteverwaltung](docs/smarthome-webui.md), [Show-Anzeige](docs/show-panel.md),
+[KI-Übergabe](docs/ai-handoff.md), [optionale XiaoZhi-Erweiterung](docs/jarvis-complete-from-zero.md).
+
+Dokumentationsprüfung: **2026-12-12**. [Befunde und Grenzen](docs/documentation-audit.md).
 
 ---
 
@@ -180,6 +177,13 @@ TECHO5 braucht **genau** diesen Build als Basis (Kernel- und WLAN-Treiber stamme
 update-kindle-biscuit_puffin-NS6574_user_7623_0013121734532.bin
 ```
 
+**Vor dem folgenden Wipe:** In TWRP ein vollständiges Backup der relevanten
+System-/Boot-/Nutzerdaten erstellen, auf den Host außerhalb des Repos exportieren
+und Prüfsummen prüfen. Backupumfang und Rückweg klären; bei fehlender Sicherung
+stoppen. Das spätere Installer-Backup kommt für bereits gelöschte Nutzerdaten zu spät.
+Andere USB-Geräte trennen oder adb/fastboot eindeutig mit `-s <SERIAL>` adressieren.
+Wipe/Flash nur nach ausdrücklicher Freigabe.
+
 In TWRP:
 
 ```bash
@@ -211,8 +215,8 @@ Warnung „no selinux policy bundled" im Installationslog = falscher Build. Abbr
 ```bash
 git clone https://github.com/HuskerMinion/techo5-dot
 cd techo5-dot
-python3 tools/install-dot.py --dry-run     # prüft, sichert, lädt, baut – schreibt nichts
-python3 tools/install-dot.py
+python3 tools/install-dot.py --release dot-v1.0.91 --dry-run     # prüft, sichert, lädt, baut – schreibt nichts
+python3 tools/install-dot.py --release dot-v1.0.91
 ```
 
 Sinnvolle Optionen:
@@ -312,18 +316,14 @@ Der Relay (`relay/server.py`):
 * akzeptiert **nur** `POST /v1/chat/completions`
 * prüft Client-IP **und** ein eigenes Geräte-Token
 * holt das Gateway-Token serverseitig aus der OpenClaw-Konfiguration
-* setzt Modell und Session fest (`openclaw/voice`, `user=echo-dot-<id>`)
+* setzt Modell und Session fest (`openclaw/voice`, `user=techo5-household`)
 * **Fast-Path:** jeder Satz geht zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
   – denselben, den die XiaoZhi-Geräte nutzen. Er schreibt die Geräte-Datenpunkte direkt
-  (kein Alexa-Umweg, kein Agent) und liefert den gesprochenen Bestätigungstext.
+  (kein Agent; der Adapter kann einen Cloud-Weg benötigen) und liefert den gesprochenen Bestätigungstext.
   Nicht auflösbare Sätze gehen an `/v1/chat/completions`.
-* **Sonderregeln gehören in den Resolver**, nicht in ein Frontend: die Monitor-Zusatzszene
-  (IR-Szene 2 s nach dem Schalten) liegt in `alexa-direct/control.py` und gilt damit für
-  alle Sprachwege. Frontends dürfen keine eigenen Schaltregeln enthalten.
-* **IR-Geräte brauchen den Sprachbefehl:** Ein Schreiben auf `powerState` wird mit HTTP 200
-  angenommen, sendet aber keinen IR-Befehl (`ack=false`, physisch keine Wirkung). Für den
-  Monitor schreibt der Resolver deshalb `…Echo-Devices.<id>.Commands.textCommand`; danach
-  2 s Pause, dann die Ventilator-Szene.
+* Sonderregeln gehören in den Resolver, nicht in ein Frontend. Bei IR-/Cloud-
+  Geräten kann ein Adapterbefehl statt eines direkten Zustandsschreibens nötig sein.
+  HTTP 200 beweist weder einen gesendeten IR-Befehl noch die physische Wirkung.
 * begrenzt Agenten-Turns auf einen gleichzeitig; der Fast-Path liegt außerhalb dieser Sperre
 
 ### 8.1 Konfiguration
@@ -445,10 +445,11 @@ listening addr=[::]:6053 name=jarvis-dot
 
 ### 10.3 Ein echter Turn
 
-Sprechen: „Hey Jarvis, schalte den Monitor aus." Danach im Log:
+Sprechen: eine harmlose Frage, z. B. „Hey Jarvis, wie spät ist es?"
+Im Log die entsprechenden Stufen prüfen (Zeitwerte sind historische Beispiele):
 
 ```
-heard slot=1 text="Schalte den Monitor aus."
+heard slot=1 text="<erkannter Testsatz>"
 direct turn answered heard_ms=412 thought_ms=493 spoken_ms=559
 reply played via=whole ... underruns=0 clipped=0
 turn ended was=replying slot=1 why=spoken

@@ -21,8 +21,8 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
   "port": 18791,
   "allowed_ips": ["192.168.1.50", "192.168.1.51"],
   "devices": {
-    "192.168.1.50": "echo-dot-office",
-    "192.168.1.51": "echo-show-office"
+    "192.168.1.50": "echo-dot-1",
+    "192.168.1.51": "echo-show-1"
   },
   "device_token": "<zufallstoken>"
 }
@@ -55,6 +55,9 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
 ## Sicherheit
 
 * Nur privates LAN/Tailnet, niemals öffentlich erreichbar.
+* Der Relay verwendet upstream eine Operator-Berechtigung. Das eigene Geräte-Token
+  reduziert nicht automatisch die Gateway-Rechte des Sprachagenten: dessen Tools
+  und Berechtigungen bewusst begrenzen, keine unbeaufsichtigten sensiblen Aktionen.
 * `device_token` ist ein eigenes Geheimnis, nicht das Gateway-Token.
 * Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; alles andere geht an den Agenten.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.

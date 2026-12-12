@@ -102,8 +102,8 @@ Client-IP gesetzt.
   "port": 18791,
   "allowed_ips": ["192.168.1.50", "192.168.1.51"],
   "devices": {
-    "192.168.1.50": "echo-dot-office",
-    "192.168.1.51": "echo-show-office"
+    "192.168.1.50": "echo-dot-1",
+    "192.168.1.51": "echo-show-1"
   },
   "device_token": "EIGENES-GERAETE-TOKEN"
 }
@@ -114,8 +114,8 @@ Client-IP gesetzt.
 ```json
 {
   "rooms": {
-    "echo-dot-office": "Arbeitszimmer",
-    "echo-show-office": "Arbeitszimmer"
+    "echo-dot-1": "Raum A",
+    "echo-show-1": "Raum A"
   }
 }
 ```
@@ -126,7 +126,7 @@ Client-IP gesetzt.
 - Danach Relay neu starten und erst einen Dry-Run testen.
 
 In der Webseite erscheinen die IDs im Gruppenabschnitt. Dort z. B. beide Echos
-im Arbeitszimmer derselben Lichtgruppe zuordnen. Das bedeutet nur: Wenn dieser
+im Raum A derselben Lichtgruppe zuordnen. Das bedeutet nur: Wenn dieser
 Assistent den Satz „Licht an“ an den Resolver sendet, werden die Gruppenziele
 verwendet. Es bedeutet **nicht**, dass die Webseite Mikrofone auswählt.
 
@@ -167,7 +167,7 @@ Geräteeintrag vorhanden sein. Ein direkter CLI-Aufruf ohne diese Variable kann
 keine Assistentengruppe auswählen:
 
 ```bash
-OPENCLAW_VOICE_DEVICE_ID=echo-dot-office SMARTHOME_DRY_RUN=1 \
+OPENCLAW_VOICE_DEVICE_ID=echo-dot-1 SMARTHOME_DRY_RUN=1 \
   ~/.local/share/echo-jarvis-smarthome/.venv/bin/python \
   ~/.local/share/alexa-direct/smarthome_cli.py 'Licht an'
 ```

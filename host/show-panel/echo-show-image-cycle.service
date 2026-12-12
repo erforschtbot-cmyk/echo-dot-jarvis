@@ -11,7 +11,7 @@ Environment=ECHO_SHOW_KEY=%h/echo-dot-install/techo5/backups/<SERIAL>/home-assis
 Environment=ECHO_PANEL_URL=http://192.168.1.50:18090
 Environment=ECHO_PANEL_EVENT_PORT=18091
 Environment=ECHO_PANEL_SECONDS=60
-ExecStart=%h/.cache/echo-show-api-venv/bin/python %h/echo-dot-jarvis/host/show-panel/image_cycle.py
+ExecStart=%h/echo-dot-jarvis/.venv-panel/bin/python %h/echo-dot-jarvis/host/show-panel/image_cycle.py
 Restart=on-failure
 RestartSec=10
 

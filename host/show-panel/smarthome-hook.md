@@ -1,7 +1,11 @@
 # Hook: Schaltbefehl → Geräteanzeige
 
 Der Geräte-Dienst wird aus dem bestehenden Resolver-Prozess benachrichtigt, nicht
-aus dem Show. In `alexa-direct/smarthome_cli.py` steht nach dem Aufbau von
+aus dem Show. Der mitgelieferte Installer setzt ihn nicht automatisch ein.
+Vorher den Resolver sichern; vorhandenen Hook nicht doppelt einfügen. Benötigte
+Imports sind `os`, `json` und `urllib.request`. Im tatsächlichen CLI prüfen, ob
+`out` das Ergebnis und `dry` das Dry-Run-Flag sind; keine unbekannten Variablen
+blind übernehmen. In `alexa-direct/smarthome_cli.py` steht nach dem Aufbau von
 `out` und vor der JSON-Ausgabe:
 
 ```python
@@ -25,3 +29,10 @@ mehr abschicken.
 
 Der Geräte-Dienst antwortet auf `/show` mit einer fullscreen Szene und hält den
 Bildzyklus über `/tmp/techo5-image-cycle/device-hold` an.
+
+
+Abnahme: Python-Syntax prüfen; ein Dry-Run darf keinen POST auslösen. Erst ein
+freigegebener erfolgreicher Schaltbefehl muss die Seite öffnen. Bei Anzeigeproblemen
+Gerätedienst-Log prüfen; der Hook verschluckt Netzwerkfehler absichtlich, damit eine
+schon ausgeführte Schaltung nicht erneut ausgeführt wird. Nach jedem Resolver-Update
+prüfen, ob der Hook erhalten blieb. Zum Abschalten `DEVICE_DISPLAY_URL` leer setzen.

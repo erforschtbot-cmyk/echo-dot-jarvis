@@ -3,6 +3,9 @@
 Stand: **11. Dezember 2026**. Dieses Kapitel ist der gemeinsame Einstieg für
 eine KI, die keinen früheren Chat und keinen bestehenden Host kennt.
 
+> **Nur Echo und OpenClaw läuft schon?** Folge [START-HERE.md](START-HERE.md).
+> Dieses Kapitel ist die optionale Gesamtsystem-/XiaoZhi-Referenz, kein zweiter Pflichtweg.
+
 ## 1. Erst entscheiden: Was soll gebaut werden?
 
 | Ziel | Benötigte Teile | Einstieg |
@@ -92,21 +95,10 @@ Direktweg benötigt diese XiaoZhi-Patches nicht.
 
 ## 5. Weg A – nur Echos, vollständig
 
-1. Echo identifizieren, entsperren und TECHO5 installieren:
-   [Dot 2](../README.md) oder [Show 5 Gen 1](echo-show-5.md).
-2. Host-STT/TTS aus [Host-Dienste](host-services.md) installieren und jeweils
-   separat testen.
-3. Relay aus [relay/README.md](../relay/README.md) installieren. Für jedes
-   Echo feste DHCP-IP, eigene `allowed_ips`-Zeile und stabile ID unter
-   `devices` eintragen.
-4. Optional Smart-Home-Resolver/Webseite nach
-   [Geräteverwaltung für Echos](smarthome-webui.md) installieren.
-5. In TECHO5 direkter Modus: STT `HOST:10302`, TTS `HOST:10201`, Stimme,
-   Relay `http://HOST:18791/v1`, Modell `openclaw/voice`, Geräte-Token.
-6. Gleiches TECHO5-Hauswort auf Echos in Hörweite, dann die Entscheidung in
-   beiden Logs verifizieren. Ohne Hauswort können beide denselben Befehl senden.
-7. Harmlose Frage, Dry-Run, dann einen freigegebenen realen Schalt-Test; echten
-   Zustand prüfen und zurücksetzen.
+Die verbindliche Reihenfolge steht in [START-HERE.md](START-HERE.md):
+Bestand → Gateway-Anbindung → STT/TTS → Relay → passender Geräteweg → Sprachtest
+→ optional Smart Home → optional Show-Anzeige. Erst nach bestandener Sprache
+XiaoZhi oder weitere Funktionen ergänzen.
 
 ### Echo-IDs für Räume/Gruppen
 
@@ -117,8 +109,8 @@ Beispiel – nur selbst gewählte IDs, keine Secrets:
 {
   "allowed_ips": ["192.168.1.50", "192.168.1.51"],
   "devices": {
-    "192.168.1.50": "echo-dot-office",
-    "192.168.1.51": "echo-show-office"
+    "192.168.1.50": "echo-dot-1",
+    "192.168.1.51": "echo-show-1"
   }
 }
 ```
@@ -127,8 +119,8 @@ Beispiel – nur selbst gewählte IDs, keine Secrets:
 // ~/.local/share/jarvis-realtime-bridge/room-map.json
 {
   "rooms": {
-    "echo-dot-office": "Arbeitszimmer",
-    "echo-show-office": "Arbeitszimmer"
+    "echo-dot-1": "Raum A",
+    "echo-show-1": "Raum A"
   }
 }
 ```
