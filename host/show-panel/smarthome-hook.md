@@ -2,8 +2,9 @@
 
 Der [Installer](../../scripts/install-smarthome-panel.sh) ergänzt beim Kopieren der
 festgelegten Quellen den [synchronen Hook](../../scripts/prepare-echo-resolver.py).
-Keine zweite Kopie einsetzen. Bei eigenem Resolver zuerst sichern, die Änderungen
-an `control.py` und `smarthome_cli.py` einzeln vergleichen und manuell übernehmen.
+Keine zweite Kopie einsetzen. Bei einem eigenen Resolver zuerst sichern und die
+Änderungen einzeln vergleichen; die gepinnten Dateien niemals von Hand ändern,
+sonst überschreibt sie der nächste Installer.
 Nicht den OpenClaw-Programmcode ändern.
 
 `smarthome_cli.py` übermittelt `out` einmal vor der JSON-Ausgabe an

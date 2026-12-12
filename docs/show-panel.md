@@ -430,7 +430,8 @@ Katalog und der erfolgreiche Bild-/Touch-Test oben.
    Resolvers. Beim dokumentierten Pin: `hassil==3.12.1`, `pyyaml==6.0.3`.
    `toggle()` verwendet denselben Interpreter wie der Gerätedienst, nicht
    automatisch `JARVIS_SMARTHOME_PY` aus dem Relay.
-3. Den [Hook](../host/show-panel/smarthome-hook.md) im eingesetzten Resolver prüfen, nicht doppelt einfügen.
+3. Der [Hook](../host/show-panel/smarthome-hook.md) wird vom Echo-Installer gesetzt.
+   Nur bei einem eigenen, nicht gepinnten Resolver selbst einfügen – nicht doppelt.
 4. `systemctl --user daemon-reload`, danach
    `systemctl --user enable --now echo-show-device.service`.
 5. Log prüfen: Katalog geladen. `/health` allein beweist das nicht.

@@ -83,6 +83,21 @@ Geräteaktion lokal ist, hängt vom Adapter ab. Für das Ziel „lokal außer KI
 Geräteprotokolle/Integrationen wählen; `alexa2` oder andere Cloud-Wege nicht als
 lokal/offline ausgeben. Ein Amazon-Konto ist für den lokalen Echo-Weg nicht nötig.
 
+## 2a. Statusfragen
+
+„Ist die Waschmaschine an?“, „Ist das Licht im Schlafzimmer aus?“ und
+„Wie ist der Status vom Wasserkocher?“ beantwortet der Resolver lokal, ohne Modell.
+
+Wichtig: Die Frage wird **über denselben Weg wie ein Schaltbefehl** aufgelöst – als
+Trockenlauf. Es wird also genau der Eintrag und genau das Ziel benutzt, das auch
+„schalte … an“ verwenden würde. Geschrieben wird dabei nichts.
+
+- Ein bestätigter Wert wird als Zustand gesprochen („Waschmaschine ist aus.“).
+- Ohne Bestätigung des Backends heißt es ausdrücklich „letzter Schaltwert … nicht bestätigt“.
+- Mehrdeutige Namen oder nicht lesbare Ziele werden benannt, nicht geraten.
+
+Damit kann eine Abfrage nie ein anderes Ziel treffen als der Schaltbefehl.
+
 ## Vom leeren System zur ersten Lampe
 
 Beispiel: „Schalte Leselampe an“. Namen sind Beispiele, keine gültigen IDs.
@@ -116,21 +131,6 @@ im Trockenlauf nur Ziel und Wert ausgeben → nach Freigabe einmal ausführen �
 Rückmeldung mit Zeitlimit auswerten. Bei unklarem Ausgang keinen zweiten
 Schaltversuch auslösen. Mit simulierten Werten auch unbekannte IDs, falsche
 Typen und Zeitüberschreitung testen. Ohne unterstützten Adapter hier stoppen.
-
-## 2a. Statusfragen
-
-„Ist die Waschmaschine an?“, „Ist das Licht im Schlafzimmer aus?“ und
-„Wie ist der Status vom Wasserkocher?“ beantwortet der Resolver lokal, ohne Modell.
-
-Wichtig: Die Frage wird **über denselben Weg wie ein Schaltbefehl** aufgelöst – als
-Trockenlauf. Es wird also genau der Eintrag und genau das Ziel benutzt, das auch
-„schalte … an“ verwenden würde. Geschrieben wird dabei nichts.
-
-- Ein bestätigter Wert wird als Zustand gesprochen („Waschmaschine ist aus.“).
-- Ohne Bestätigung des Backends heißt es ausdrücklich „letzter Schaltwert … nicht bestätigt“.
-- Mehrdeutige Namen oder nicht lesbare Ziele werden benannt, nicht geraten.
-
-Damit kann eine Abfrage nie ein anderes Ziel treffen als der Schaltbefehl.
 
 ## 3. Backend vorbereiten
 
@@ -230,6 +230,21 @@ Optionen:
 `--skip-venv` ist nur für isolierte Installerprüfungen; nicht für einen echten
 Aufbau. Der Installer ändert keine OpenClaw-Konfiguration und schaltet keine
 Geräte.
+
+### Was der Installer an den gepinnten Dateien ändert
+
+Die Quellen aus dem festgelegten Commit werden **nicht von Hand bearbeitet**.
+Der Installer wendet zwei Patches an und prüft dabei die Prüfsumme der Ausgangsdatei:
+
+| Datei | Änderung |
+|---|---|
+| `control.py` | Anzeige-Hook, getrennte Wörter bei Temperaturfragen, feste Liste, Statusfragen |
+| `panel.py` | Anzeige der festen Liste, Vorschläge mit „Übernehmen“, Neuaufbau nach dem Speichern |
+| `hassil_router.py` | Ziele aus derselben Liste |
+
+Wer etwas ändern will, ändert den passenden Patch unter `scripts/echo-patches/`
+und lässt den Installer erneut laufen. Sonst weicht ein Neuaufbau von der
+Anleitung ab.
 
 ## Dateien und Datenfluss
 
