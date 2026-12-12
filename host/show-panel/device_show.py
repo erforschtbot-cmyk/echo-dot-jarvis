@@ -60,7 +60,7 @@ def panel_post(path, obj):
 def get_plain(target):
     if not target:
         return None
-    base = os.environ.get("IOBROKER_URL", "http://127.0.0.1:8087")
+    base = os.environ.get("IOBROKER_URL", "http://192.168.178.24:8087")
     u = base.rstrip("/") + "/getPlainValue/" + urllib.parse.quote(target, safe="")
     try:
         with urllib.request.urlopen(u, timeout=5) as r:
@@ -151,10 +151,36 @@ COLORS = [
 ]
 
 
+def get_common(target):
+    if not target:
+        return {}
+    base = os.environ.get("IOBROKER_URL", "http://127.0.0.1:8087")
+    u = (base.rstrip("/") + "/get/" + urllib.parse.quote(target, safe="") + "/")
+    try:
+        with urllib.request.urlopen(u, timeout=5) as r:
+            data = json.loads(r.read().decode("utf-8", "replace") or "{}")
+        return (data or {}).get("common") or {}
+    except Exception:
+        return {}
+
+
+def number_range(target, default_low=10.0, default_high=30.0):
+    common = get_common(target)
+    low, high = common.get("min"), common.get("max")
+    try:
+        low = float(low) if low is not None else default_low
+        high = float(high) if high is not None else default_high
+    except (TypeError, ValueError):
+        low, high = default_low, default_high
+    if high <= low:
+        low, high = default_low, default_high
+    return low, high
+
+
 def set_plain(target, value):
     if not target:
         return
-    base = os.environ.get("IOBROKER_URL", "http://127.0.0.1:8087")
+    base = os.environ.get("IOBROKER_URL", "http://192.168.178.24:8087")
     val = str(value).lower() if isinstance(value, bool) else str(value)
     u = (base.rstrip("/") + "/set/" + urllib.parse.quote(target, safe="")
          + "?value=" + urllib.parse.quote(val, safe=""))
@@ -217,20 +243,30 @@ def scene_for(result):
                 ],
             })
     elif "setpoint" in capset:
+        target = caps.get("setpoint")
+        low, high = number_range(target, 10.0, 30.0)
+        if "wasserkocher" in name.casefold() or "kocher" in name.casefold():
+            low, high = number_range(target, 0.0, 100.0)
         setpoint = current_value(result, dev, "setpoint")
         if isinstance(setpoint, bool) or not isinstance(setpoint, (int, float)):
-            setpoint = result.get("setpoint", 20)
+            setpoint = result.get("setpoint", low)
         if isinstance(setpoint, bool) or not isinstance(setpoint, (int, float)):
-            setpoint = 20
+            setpoint = low
+        setpoint = max(low, min(high, float(setpoint)))
         children.append({
             "type": "card",
             "accent": "accent",
             "children": [
                 {"type": "toggle", "id": "light", "label": "Ein/Aus", "on": on},
                 {"type": "stepper", "id": "setpoint", "label": "Sollwert",
-                 "value": setpoint, "min": 10, "max": 30, "step": 0.5, "unit": "°C"},
+                 "value": setpoint, "min": low, "max": high, "step": 0.5, "unit": "°C"},
             ],
         })
+        actual = get_plain(caps.get("temperature"))
+        if isinstance(actual, (int, float)) and not isinstance(actual, bool):
+            children[-1]["children"].append(
+                {"type": "text", "text": f"Ist: {float(actual):g} °C", "size": "body"}
+            )
     elif "onoff" in capset or "powerState" in capset:
         children.append({
             "type": "card",
@@ -252,6 +288,22 @@ def scene_for(result):
         })
     children.append({"type": "button", "id": "close", "label": "Schließen", "icon": "mdi:close"})
     return {"on": "page", "scene": {"type": "column", "spacing": "normal", "children": children}}
+
+
+async def set_reminder(time_text, label):
+    cli = aioesphomeapi.APIClient(SHOW_IP, 6053, None, noise_psk=KEY.read_text().strip())
+    await cli.connect(login=True)
+    try:
+        _, services = await cli.list_entities_services()
+        svc = next(s for s in services if s.name == "reminder_set")
+        await cli.execute_service(svc, {
+            "time": time_text,
+            "days": "once",
+            "label": label,
+            "ring_on": "",
+        })
+    finally:
+        await cli.disconnect()
 
 
 async def command(name):
@@ -376,6 +428,18 @@ class Handler(BaseHTTPRequestHandler):
             result = {}
         if self.path == "/event":
             threading.Thread(target=apply_event, args=(result,), daemon=True).start()
+        elif self.path == "/reminder":
+            try:
+                asyncio.run(set_reminder(str(result.get("time") or ""), str(result.get("label") or "")))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"ok":true}')
+            except Exception as e:
+                print("reminder failed:", e, flush=True)
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(str(e).encode())
+            return
         elif self.path == "/show":
             threading.Thread(target=show, args=(result,), daemon=True).start()
         else:

@@ -312,7 +312,8 @@ http://<IOBROKER>:8087/set/<datenpunkt>?value=<wert>
 |---|---|
 | Licht (`brightness`, `color`, `colortemp`) | Toggle, Helligkeits-Stepper, Farb-Presets Warm/Neutral/Kalt/Rot/Gelb/Blau |
 | Schalter/Steckdose (`onoff`) | Toggle, Status |
-| Klima/Heizung (`setpoint`) | Toggle, Sollwert-Stepper 10–30 °C |
+| Klima/Heizung (`setpoint`) | Toggle, Sollwert-Stepper; Bereich aus ioBroker `min`/`max`, sonst 10–30 °C |
+| Wasserkocher/Thermostat | Toggle, Sollwert 0–100 °C, Istwert |
 | Monitor/TV | Status, Ein/Aus-Button |
 | Sonstiges | Name, Typ, Raum, Status |
 
@@ -365,7 +366,37 @@ curl -s -X POST -H 'Content-Type: application/json' \
 Erwartet: fullscreen „Licht Arbeitszimmer“ mit Toggle, Helligkeit und
 Farb-Presets, nach 60 s Uhr.
 
-## 9. Bilder: Grenzen
+## 9. Erinnerungen per Sprache
+
+Der direkte TECHO5-Sprachmodus hat Werkzeuge für Timer und Alarme, aber **kein
+`set_reminder`**. Deshalb setzt das Relay einfache deutsche Erinnerungssätze
+selbst ab, ohne Home Assistant:
+
+```text
+"erinnere mich in 6 minuten eier fertig"
+        ↓
+relay/server.py: local_reminder()
+        ↓
+POST :18094/reminder
+        ↓
+ESPHome reminder_set
+```
+
+Unterstützt:
+
+- „erinnere mich in 6 minuten eier fertig“
+- „erinnere mich in 1 stunde an die eier“
+- „erinnere mich um 18:30 an eier“
+
+Der Relay antwortet mit einer kurzen Bestätigung. Zur Erinnerungszeit klingelt
+der Show und zeigt den Text als Karte. **Ohne Home Assistant wird der Text nicht
+vorgelesen**; TECHO5 nutzt dafür Home Assistant. Die Erinnerung selbst, Ton und
+Karte funktionieren ohne HA.
+
+Der Parser ist absichtlich klein: keine Datumsangaben, keine Wiederholungen und
+keine komplizierten Formulierungen. Alles andere geht an den Agenten.
+
+## 10. Bilder: Grenzen
 
 | Grenze | Wert |
 |---|---|
@@ -380,7 +411,7 @@ Ein 960×480-Bild belegt dekodiert ca. 1,84 MB; mehr als vier solcher Bilder pas
 nicht ins 8-MB-Budget. Für die Karte reicht eines. Für Artikeltext die Textliste
 nehmen, nicht viele große Bilder.
 
-## 10. Prüfen
+## 11. Prüfen
 
 ```bash
 # Add-on erreichbar?
@@ -406,7 +437,7 @@ Erwartet:
 - „Zurück zum Bild“ führt zurück,
 - im Log `events.log` steht das Touch-Event.
 
-## 11. Fehler und sichere nächste Schritte
+## 12. Fehler und sichere nächste Schritte
 
 | Symptom | Ursache / nächster Schritt |
 |---|---|
@@ -420,7 +451,7 @@ Erwartet:
 | „KEIN HOME ASSISTANT“ | `keepalive.py` läuft nicht; ESPHome-Verbindung halten |
 | Bild kommt zur falschen Minute | Uhrzeit/Zeitzone des Hosts prüfen; `next_boundary` nutzt lokale Zeit |
 
-## 12. Sicherheit und Grenzen
+## 13. Sicherheit und Grenzen
 
 - Das Add-on ist **nicht katalog-signiert**. Es läuft als eigener Benutzer, aber der
   Betreiber vertraut dem Binary.
@@ -436,7 +467,7 @@ Erwartet:
   TECHO5 einen kurzen API-Client als „Home Assistant“ ansieht und nach dem Trennen
   „KEIN HOME ASSISTANT“ zeigt.
 
-## 13. Entfernen / Rückweg
+## 14. Entfernen / Rückweg
 
 ```bash
 systemctl --user disable --now echo-show-image-cycle.service
@@ -448,7 +479,7 @@ ssh root@<SHOW-IP> 'pid=$(ps | awk "/[t]echo5 run/{print \$1; exit}"); kill $pid
 Danach zeigt der Show wieder die normale Uhr. Der alte `notify_picture`-Dienst ist
 nicht nötig; er kann deaktiviert bleiben.
 
-## 14. Quellen
+## 15. Quellen
 
 - TECHO5: <https://github.com/HuskerMinion/techo5>
 - Add-on-API: <https://github.com/HuskerMinion/techo5/blob/main/docs/addon-api.md>

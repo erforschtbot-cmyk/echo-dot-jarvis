@@ -4,7 +4,7 @@ Fast path: the same local smart-home resolver the XiaoZhi devices use
 (`alexa-direct/smarthome_cli.py`). It writes device datapoints directly, with no
 Alexa round trip and no agent. Anything it cannot resolve goes to the agent.
 """
-import hmac, json, logging, os, pathlib, ssl, subprocess, threading, time
+import hmac, json, logging, os, pathlib, re, ssl, subprocess, threading, time
 import urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -47,6 +47,59 @@ def gateway_auth():
         token = v
     ctx = ssl.create_default_context(cafile=c['gateway']['tls']['certPath'])
     return token, ctx
+
+
+REMINDER_RE = re.compile(
+    r"^\s*(?:bitte\s+)?(?:erinnere|erinner)\s+mich\s+"
+    r"(?:in\s+(?P<num>\d+)\s*(?P<unit>minuten?|min|stunden?|std|stunde)|"
+    r"um\s+(?P<clock>\d{1,2}(?::\d{2})?))\s*"
+    r"(?:an\s+)?(?P<label>.+?)\s*[.!?]?$",
+    re.IGNORECASE,
+)
+
+
+def local_reminder(text):
+    """Set a TECHO5 reminder for simple German sentences.
+
+    The direct voice model has alarm and timer tools but no reminder tool. This
+    host-side fast path fills that gap without Home Assistant.
+    """
+    m = REMINDER_RE.match(text or "")
+    if not m:
+        return None, None
+    label = (m.group("label") or "").strip(" .!?")
+    if not label:
+        return None, None
+    if m.group("num"):
+        num = int(m.group("num"))
+        unit_raw = (m.group("unit") or "").lower()
+        if unit_raw.startswith(("stunde", "std")):
+            time_text = f"in {num} hour" + ("" if num == 1 else "s")
+            spoken_time = f"in {num} Stunde" + ("" if num == 1 else "n")
+        else:
+            time_text = f"in {num} minute" + ("" if num == 1 else "s")
+            spoken_time = f"in {num} Minute" + ("" if num == 1 else "n")
+    else:
+        clock = m.group("clock") or ""
+        if ":" not in clock:
+            clock += ":00"
+        hh, mm = clock.split(":", 1)
+        clock = f"{int(hh):02d}:{int(mm):02d}"
+        time_text = clock
+        spoken_time = f"um {clock}"
+    try:
+        req = urllib.request.Request(
+            "http://127.0.0.1:18094/reminder",
+            data=json.dumps({"time": time_text, "label": label}).encode(),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as r:
+            if r.status != 200:
+                return None, None
+        return f"Erinnerung {spoken_time}: {label}.", {"ok": True, "time": time_text, "label": label}
+    except Exception:
+        return None, None
 
 
 def local_smarthome(text, assistant=None):
@@ -143,6 +196,11 @@ class Handler(BaseHTTPRequestHandler):
                 break
 
         assistant = (cfg.get('devices') or {}).get(self.client_address[0])
+        spoken, _ = local_reminder(text)
+        if spoken:
+            logging.info('local reminder answered')
+            return self.reply(200, self.completion(spoken))
+
         spoken, _ = local_smarthome(text, assistant=assistant)
         if spoken:
             logging.info('local smart-home command answered')
