@@ -144,7 +144,7 @@ Netz erlauben. Gateway-Owner-Token bleibt auf dem Host.
 Echo-IP unbekannt? `allowed_ips` zunächst als leere Liste setzen (alles gesperrt).
 Keine Beispiel-IP freigeben. Der 401-Test folgt mit erlaubter Quelle in Schritt 6.
 
-Freie Fragen können auch ohne Resolver funktionieren. Fehlt er nach Schritt 4a, ist die Abnahme blockiert.
+Der Resolver muss ab 4a erreichbar sein. Bei unklarem Ausführungsstatus stoppt der Relay statt erneut zu schalten.
 Ein lokaler Probeaufruf braucht ebenfalls eine erlaubte Quell-IP; eine absichtliche
 403 nicht durch Entfernen der IP-Prüfung beheben.
 
@@ -238,7 +238,7 @@ Gerätetreiber oder die Authentifizierung einer fremden API.
 **Prüfpunkt Smart Home:** Richtiger Datenpunkt, bestätigte reale Wirkung
 und korrekte gesprochene Antwort für die benötigten Gerätefähigkeiten.
 HTTP 200 allein ist kein Schaltbeweis. Nicht aufgelöste Befehle können an den Agenten
-gehen; dessen Werkzeuge/Berechtigungen separat prüfen.
+gehen; den [Rückweg über das gleiche Skript](../relay/README.md#geräteaufträge-des-sprachagenten) mit einer umformulierten Messfrage prüfen.
 
 ## 8. Pflicht beim Show: Show-Bilder und native Gerätebedienfelder
 
@@ -253,8 +253,7 @@ Nur Show: [Show-Panel](show-panel.md). Dot hat keinen Bildschirm.
 6. Eine passende Geräteseite anzeigen, dann Bedienung pro vorhandener Fähigkeit
    einzeln und mit Freigabe testen. Grenzen in der Panel-Anleitung beachten.
 
-Bei passender RGB-Lampe die [native Lichtkachel](show-panel.md#native-lichtkachel-mit-tessera)
-mit Ein/Aus, Wischen und langem Druck testen. Ihr Touch-Rückweg läuft direkt über ESPHome.
+Die [nativen Gerätekacheln](show-panel.md#native-gerätekacheln-mit-tessera) für alle geeigneten Kataloggeräte einrichten. Messfrage und Schaltbefehl getrennt testen; der native Touch-Rückweg läuft über ESPHome.
 
 **Abhängigkeit:** Add-on-Gerätetouches laufen durch `image_cycle.py` auf **18091** zum
 Gerätedienst auf **18094**. Bilddienst nicht einfach abschalten, wenn Buttons
@@ -338,7 +337,7 @@ bestanden sind.** Ein früherer Projektbericht ist kein Nachweis für eine neue 
       nur die Restzeit läuft weiter. Schutzgrenze für vergessene Textseiten: 10 Minuten. X testen.
 - [ ] Nach erfolgreichem Sprach-Schaltbefehl erscheint automatisch die passende Geräteseite für
       60 Sekunden. Über eine Rastergrenze testen: kein Bild überschreibt sie; am nächsten freien
-      Termin läuft der Bildzyklus weiter. Abfrage und Dry-Run lösen keine Schaltkarte aus.
+      Termin läuft der Bildzyklus weiter. Dry-Run zeigt nichts. Frische Messfragen zeigen den Sensor, beim Thermostat auch die Sollregelung. Die Frage selbst darf nichts verstellen.
 - [ ] Touch einzeln testen: Schalter, Dimmer, Warm/Neutral/Kalt und Rot/Gelb/Blau, Thermostat
       mit 0,5-°C-Schritten innerhalb der Gerätegrenzen, Istwert und reine Sensoranzeige.
       Reale Wirkung kontrollieren und Teständerungen zurücknehmen.

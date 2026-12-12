@@ -59,7 +59,7 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
   reduziert nicht automatisch die Gateway-Rechte des Sprachagenten: dessen Tools
   und Berechtigungen bewusst begrenzen, keine unbeaufsichtigten sensiblen Aktionen.
 * `device_token` ist ein eigenes Geheimnis, nicht das Gateway-Token.
-* Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; alles andere geht an den Agenten.
+* Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; eindeutige Auflösungsfehler gehen an den Agenten.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.
 
 ## Wecker-Fast-Path
@@ -154,11 +154,36 @@ Satz als einzelnes Argument; letzte stdout-Zeile ist JSON, z. B.:
 ```
 
 Nur tatsächlich bestätigte Aktionen dürfen `ok=true` melden. Nicht erkannte Sätze
-liefern z. B. `{"ok":false}`. Fehlt der Resolver, fällt der Relay auf den Agenten
-zurück; dann gelten die Fast-Path-Latenzen **nicht**. Kein erfundenes Tool und keine
-fremden Datenpunkt-IDs einsetzen. Agent-Werkzeuge ebenfalls separat konfigurieren.
+liefern z. B. `{"ok":false}`. Bei fehlendem CLI-Ergebnis, Timeout oder möglichem Schreibversuch gibt es keinen automatischen zweiten Auftrag.
 IR-Geräte können trotz lokaler Auflösung weiterhin einen Alexa-/Cloud-Weg brauchen;
 „lokaler Resolver“ bedeutet nicht zwingend „gesamte Aktion offline“.
+
+### Geräteaufträge des Sprachagenten
+
+Der Installer legt `echo-home` unter `~/.local/share/echo-jarvis-smarthome/` an.
+Der Voice-Agent muss unter demselben Benutzer genau dieses Werkzeug über seine
+zulässige Ausführungsumgebung erreichen können. Ohne Freigabe hier stoppen und die
+gezielte Berechtigung vom Betreiber einrichten lassen, keine globale Shell-Freigabe.
+Abweichende Installationspfade in Wrapper und `route_home` gemeinsam anpassen.
+
+```bash
+h="$HOME/.local/share/echo-jarvis-smarthome/echo-home"
+"$h" lookup NAME
+SMARTHOME_DRY_RUN=1 "$h" local 'Schalte%20NAME%20aus'
+"$h" local 'Wie%20ist%20die%20Temperatur%20von%20NAME%3F'
+```
+
+NAME durch den URL-kodierten exakten Katalognamen ersetzen. `lookup` sucht nur;
+`local` verwendet dieselbe CLI samt Anzeige-Hook wie der direkte Weg. Ein drittes
+Argument übergibt die stabile Echo-ID für Räume. Niemals einen unklaren Auftrag raten.
+Der Relay gibt dem Modell dafür eine Anweisung, keine technische Ausführungsgarantie.
+Widersprechende Agentenregeln (z. B. Messwerte direkt lesen) beseitigen. Keine freien
+Modellantworten als Shellcode oder erneuten Schaltbefehl interpretieren.
+
+Abnahme: Mit einer frei formulierten Messfrage, die der direkte Dry-Run nicht zuordnet,
+den tatsächlichen Werkzeugaufruf und seine JSON-Antwort prüfen. Beim Show müssen im
+Gerätedienst ein einziges `show:` und die passenden Kacheln erscheinen. Eine plausible
+Sprachantwort allein reicht nicht. Bei fehlendem Werkzeug keine Ersatzschaltung.
 
 ### Mehrere Geräte: bekannte Grenzen
 

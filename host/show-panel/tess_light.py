@@ -1,4 +1,4 @@
-"""One explicitly mapped RGB light on the native TECHO5 Tessera dashboard."""
+"""TECHO5 Tessera transport and legacy single-light mapping."""
 import hashlib, asyncio, os, json, secrets, colorsys, urllib.request, urllib.parse, time, re, threading
 from pathlib import Path
 import aioesphomeapi as api
@@ -36,9 +36,9 @@ def state():
         a['hs_color'] = [round(h * 360), round(s * 100)]
     return dict(op='state', i=0, entity=ENTITY, name=NAME, state='on' if on else 'off', a=a)
 
-def decode(e):
+def decode(e, entity=None):
     """Parse literal JSON only; never evaluate templates."""
-    if e.data.get('entity_id') != ENTITY or e.is_event:
+    if e.data.get('entity_id') != (entity or ENTITY) or e.is_event:
         return
     if e.service == 'light.toggle':
         return ('toggle', None)
@@ -79,17 +79,17 @@ def change(cmd):
     time.sleep(0.25)
     print('Tessera touch', k, v, 'readback', io(k), flush=True)
 
-async def run(active, seconds):
+async def run(active, seconds, view=None):
     while not mutex.acquire(False):
         if not active():
             return
         await asyncio.sleep(0.1)
     try:
-        await session(active, seconds)
+        await session(active, seconds, view)
     finally:
         mutex.release()
 
-async def session(active, seconds):
+async def session(active, seconds, view=None):
     c = api.APIClient(os.environ['ECHO_SHOW_IP'], 6053, None, noise_psk=Path(os.environ['ECHO_SHOW_KEY']).read_text().strip())
     await c.connect(login=True)
     try:
@@ -99,7 +99,7 @@ async def session(active, seconds):
 
         def receive(e):
             try:
-                cmd = decode(e)
+                cmd = view.decode(e) if view else decode(e)
                 if cmd and active() and (not q.full()):
                     print('Tessera received', cmd, flush=True)
                     q.put_nowait(cmd)
@@ -113,23 +113,38 @@ async def session(active, seconds):
             return json.loads(a.response_data)
         h = await send(dict(v=2, op='hello', request=secrets.token_hex(8)))
         seq = 0
-        if h.get('rev') not in ('', REV):
+        tiles = await asyncio.to_thread(view.tiles) if view else [await asyncio.to_thread(state)]
+        rev = 'ec52' + hashlib.sha256(json.dumps([(t['entity'],t['name']) for t in tiles]).encode()).hexdigest()[:12] if view else REV
+        title = view.name if view else NAME
+        owned = {rev, ''}
+        if view:
+            owned.update(view.cfg.get('previous_revisions', []))
+            previous = Path.home()/'.local/state/echo-show-panel'/('layout-' + hashlib.sha256(os.environ['ECHO_SHOW_IP'].encode()).hexdigest()[:12])
+            if previous.exists():owned.add(previous.read_text().strip())
+        if h.get('rev') not in owned:
             raise RuntimeError('foreign layout')
 
         async def push(m):
             nonlocal seq
             seq += 1
-            a = await send(dict(m, v=2, session=h['session'], rev=REV, seq=seq))
+            a = await send(dict(m, v=2, session=h['session'], rev=rev, seq=seq))
             if a.get('seq') != seq or a.get('session') != h['session'] or a.get('status') not in ('Synced', 'Loading tiles'):
                 raise RuntimeError(str(a.get('status')))
-            if m['op'] in ('commit', 'state') and a.get('rev') != REV:
+            if m['op'] in ('commit', 'state') and a.get('rev') != rev:
                 raise RuntimeError('rev')
-        st = await asyncio.to_thread(state)
-        if h.get('rev') != REV:
-            for m in [dict(op='begin', title=NAME, pages=1, tiles=1, home=0, grid=[2, 2], clock_24h=True), dict(op='page', p=0, id='home', title=NAME, items=[]), dict(st, op='tile', slot=0, o={'size': 'wide'}), dict(op='commit')]:
-                await push(m)
+        if not active():return
+        if h.get('rev') != rev:
+            await push(dict(op='begin', title=title, pages=1, tiles=len(tiles), home=0, grid=[2,2],clock_24h=True))
+            await push(dict(op='page',p=0,id='home',title=title,items=[]))
+            for i,tile in enumerate(tiles):
+                wide=len(tiles)<=2
+                await push(dict(tile,op='tile',slot=i*2 if wide else i,o={'size':'wide' if wide else 'single'}))
+            await push(dict(op='commit'))
+            if view:
+                previous.parent.mkdir(parents=True,exist_ok=True)
+                previous.write_text(rev)
         else:
-            await push(st)
+            for tile in tiles:await push(tile)
         if not active():
             return
         # TECHO5 broadcasts actions only to clients subscribed to states too.
@@ -139,7 +154,7 @@ async def session(active, seconds):
         await asyncio.wait_for(ready.wait(), 5)
         print('Tessera state subscription ready', flush=True)
         await c.execute_service(srv['dashboard_show_view'], {'path': '', 'mode': 'tessera'})
-        print('Tessera active', st['state'], flush=True)
+        print('Tessera active', [t['entity'].split('.')[0] for t in tiles], flush=True)
         end = time.monotonic() + seconds
         try:
             while active() and time.monotonic() < end:
@@ -153,8 +168,10 @@ async def session(active, seconds):
                         cmd = q.get_nowait()
                 if not active() or time.monotonic() >= end:
                     break
-                await asyncio.to_thread(change, cmd)
-                await push(await asyncio.to_thread(state))
+                await asyncio.to_thread(view.change if view else change, cmd)
+                fresh = await asyncio.to_thread(view.tiles) if view else [await asyncio.to_thread(state)]
+                if [t['entity'] for t in fresh]!=[t['entity'] for t in tiles]:raise RuntimeError('device capabilities changed')
+                for tile in fresh:await push(tile)
         finally:
             await c.execute_service(srv['dashboard_hide'], {})
     finally:

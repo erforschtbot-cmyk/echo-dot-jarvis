@@ -66,10 +66,24 @@ for f in catalog.py control.py fuzzy.py groups.py hassil_router.py localmap.py l
 done
 [[ -d "$SRC/hassil-data" ]] || { echo "Missing pinned HassIL data" >&2; exit 1; }
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+cp "$SRC/control.py" "$SRC/smarthome_cli.py" "$STAGE/"
+python3 "$HERE/prepare-echo-resolver.py" "$STAGE"
+for f in control.py smarthome_cli.py; do
+  if [[ -e "$DEST/$f" ]] && ! cmp -s "$DEST/$f" "$SRC/$f" && ! cmp -s "$DEST/$f" "$STAGE/$f"; then
+    echo "Local changes in $DEST/$f; back up and merge manually" >&2; exit 1
+  fi
+done
 mkdir -p "$DEST" "$RUNTIME" "$ROOM_ROOT" "$UNIT_DIR"
 for f in catalog.py control.py fuzzy.py groups.py hassil_router.py localmap.py lookup.py overrides.py panel.py resolver.py rooms.py settings.py smarthome_cli.py NOTICE.md; do
-  install -m 0644 "$SRC/$f" "$DEST/$f"
+  from="$SRC"
+  if [[ -f "$STAGE/$f" ]]; then from="$STAGE"; fi
+  install -m 0644 "$from/$f" "$DEST/$f"
 done
+(umask 077; printf '%s\n' "$IOBROKER_URL" > "$RUNTIME/api-url")
+install -m 0755 "$HERE/echo-home" "$RUNTIME/echo-home"
 rm -rf "$DEST/hassil-data.new"
 cp -a "$SRC/hassil-data" "$DEST/hassil-data.new"
 rm -rf "$DEST/hassil-data"

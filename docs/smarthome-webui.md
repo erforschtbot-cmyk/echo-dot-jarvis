@@ -176,6 +176,13 @@ startet sie und prüft lokalen HTTP-Zugriff.
 Es überschreibt **nicht** vorhandene `bridges.json`, `rooms_overrides.json` oder
 `room-map.json`. Python-Quellen werden aktualisiert. Daher vor einem späteren
 Update Laufzeitverzeichnis sichern und Upstream-Unterschiede prüfen.
+Der Installer benötigt auch `scripts/prepare-echo-resolver.py` und `scripts/echo-home`.
+Er ergänzt die gepinnten Kopien um den [Anzeige-Hook](../host/show-panel/smarthome-hook.md)
+und den eindeutigen Abgleich getrennter Wörter bei Temperaturfragen. Bei abweichenden
+lokalen `control.py`/`smarthome_cli.py` stoppt er: Änderungen vergleichen und zusammenführen.
+Die Basisadresse ohne Zugangsdaten steht für CLI und Suche unter
+`~/.local/share/echo-jarvis-smarthome/api-url`. Abweichende Umgebungsvariablen oder
+Einstellungen in der Geräteverwaltung prüfen; alle Wege müssen dieselbe Quelle nutzen.
 
 Optionen:
 

@@ -357,7 +357,10 @@ def show(result):
     # The device API takes a while on first start; do not fall back to the
     # generic on/off page just because the cache is still loading.
     devices_ready.wait(timeout=35)
-    current_result = dict(result)
+    import tess_devices
+    view = tess_devices.select(result, devices)
+    if result.get('query') and not view:return
+    current_result = None if view else dict(result)
     with lock:
         generation += 1
         my = generation
@@ -366,14 +369,17 @@ def show(result):
     native = False
     try:
         import tess_light
-        if tess_light.matches(result, devices):
+        if view or tess_light.matches(result, devices):
             try:
-                asyncio.run(tess_light.run(lambda: generation == my, SECONDS))
+                asyncio.run(tess_light.run(lambda: generation == my, SECONDS, view))
                 native = True
                 return
             except Exception as exc:
                 print('Tessera fallback:', repr(exc), flush=True)
-                if generation != my: return
+                if generation != my or result.get('query'):
+                    native = True
+                    return
+                current_result = dict(result)
         scene = scene_for(result)
         panel_post("/scene", scene)
         asyncio.run(command("show"))
@@ -399,7 +405,7 @@ def apply_event(event):
     global current_result
     result = current_result
     if not isinstance(result, dict):
-        result = {"device": event.get("device")}
+        return
     name = str(result.get("device") or event.get("device") or "")
     dev = find_device(name) or {}
     caps = dev.get("capTargets") or {}

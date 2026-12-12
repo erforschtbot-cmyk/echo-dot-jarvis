@@ -311,7 +311,7 @@ Textseite:
 
 ## 8. Gerätebedienfeld nach einem Sprachbefehl
 
-Nach einem erfolgreichen Schaltbefehl zeigt der Show eine native Geräteseite:
+Nach erfolgreicher Einzelaktion oder unterstützter Messfrage bevorzugt der Show Tessera. Für Schaltbefehle gibt es außerdem die Add-on-Ersatzseite:
 fullscreen, 60 Sekunden, danach wieder Uhr. Die Hold-Datei verhindert neue
 Bildstarts. Überschneidungen mit einer schon geöffneten Bild-/Textseite sind
 noch nicht vollständig abgesichert; siehe [Prüfbefunde](documentation-audit.md).
@@ -333,7 +333,7 @@ http://<IOBROKER>:8087/getPlainValue/<datenpunkt>
 http://<IOBROKER>:8087/set/<datenpunkt>?value=<wert>
 ```
 
-### Typen und Bedienung
+### Typen und Bedienung der Add-on-Ersatzseite
 
 Die **Bedienelemente** richten sich nach `caps` und `capTargets`. Namen sind
 frei wählbar, keine Einrichtungsvoraussetzung. Typtext/Icon enthalten im aktuellen
@@ -374,11 +374,8 @@ physische Wirkung**. Auch spezielle IR-/Szenenaktoren nicht blind direkt schalte
 Der bestehende Resolver ruft `smarthome_cli.py` auf. Dort wird das Ergebnis vor
 der JSON-Ausgabe **synchron** an `http://127.0.0.1:18094/show` geschickt:
 
-```python
-display_url = os.environ.get("DEVICE_DISPLAY_URL", "http://127.0.0.1:18094/show")
-if display_url and out.get("ok") and not dry and not out.get("query") and out.get("device"):
-    # POST out as JSON, timeout 1.5 s
-```
+Der Installer ergänzt den Hook. Er übergibt erfolgreiche Einzelaktionen und frische
+numerische Messfragen mit Datenpunkt, aber keine Dry-Runs oder Gruppen.
 
 Kein Daemon-Thread: Der Prozess endet sofort nach dem JSON; ein Thread würde den
 POST nicht mehr abschicken. Details: [`smarthome-hook.md`](../host/show-panel/smarthome-hook.md).
@@ -413,9 +410,7 @@ Katalog und der erfolgreiche Bild-/Touch-Test oben.
    Resolvers. Beim dokumentierten Pin: `hassil==3.12.1`, `pyyaml==6.0.3`.
    `toggle()` verwendet denselben Interpreter wie der Gerätedienst, nicht
    automatisch `JARVIS_SMARTHOME_PY` aus dem Relay.
-3. Den [Hook](../host/show-panel/smarthome-hook.md) in den tatsächlich benutzten
-   Resolver einfügen. Der Echo-only-Installer installiert diesen Hook **nicht**
-   automatisch; ein späterer Resolver-Update kann ihn überschreiben.
+3. Den [Hook](../host/show-panel/smarthome-hook.md) im eingesetzten Resolver prüfen, nicht doppelt einfügen.
 4. `systemctl --user daemon-reload`, danach
    `systemctl --user enable --now echo-show-device.service`.
 5. Log prüfen: Katalog geladen. `/health` allein beweist das nicht.
@@ -431,38 +426,53 @@ Das zeigt einen simulierten Ergebniszustand, nicht zwingend den realen Zustand.
 Erwartet: die zur **wirklich vorhandenen Fähigkeit** passende Vollbildseite,
 nach 60 Sekunden Uhr. Erst danach mit Freigabe Toggle/Stepper/Presets physisch
 prüfen, den alten Zustand wiederherstellen und das Ergebnis dokumentieren.
-Bei einem reinen Sensor gibt es keinen Schaltbefehl als Auslöser; die Anzeige
-muss separat angefordert werden. Der Hook allein baut kein Sensor-Dashboard.
+Der simulierte POST ohne Datenpunkt testet nur die Ersatzseite.
 
-### Native Lichtkachel mit Tessera
+### Native Gerätekacheln mit Tessera
 
-Für eine RGB-Lampe verwendet [tess_light.py](../host/show-panel/tess_light.py) die
-Bedienelemente des Show selbst (TECHO5 v1.6.73). Kein Home Assistant und kein
-OpenClaw-Patch nötig. Der Katalog stammt von `:8088`, Lesen und Schreiben läuft
-weiterhin über die ioBroker Simple API. Andere Geräte nutzen die bisherigen Seiten.
+[tess_devices.py](../host/show-panel/tess_devices.py) wählt bis zu vier Kacheln,
+[tess_light.py](../host/show-panel/tess_light.py) überträgt sie an TECHO5 (getestet mit v1.6.73).
+Beide Dateien neben `device_show.py` installieren. Kein Home Assistant nötig.
 
 1. Auf dem Show über die ESPHome-API den Schalter `tessera_screen` („Tessera screen“)
    nach Freigabe aktivieren. Der TECHO5-Dienst startet neu. `screen_message`,
    `dashboard_show_view` und `dashboard_hide` müssen danach verfügbar sein.
    Nur mit freiem Tessera-Layout einrichten; eine fremde Layoutrevision wird nicht
    überschrieben. Das gilt auch bei späterer Änderung der Zuordnung.
-2. In [der Geräte-Unit](../host/show-panel/echo-show-device.service) die vier
-   `TESSERA_`-Zeilen aktivieren und ersetzen: `LIGHT_NAME` ist der exakte eindeutige
-   Katalogname, `ONOFF`, `BRIGHTNESS`, `COLOR` sind die drei IDs aus `capTargets`
-   (`onoff`: boolesch, `brightness`: 0–100, `color`: `#RRGGBB`). Keine Beispielwerte
-   übernehmen. Abhängigkeiten aus `host/show-panel/requirements.txt` in `.venv-panel`
-   aktualisieren. `systemctl --user daemon-reload` und `systemctl --user restart echo-show-device`.
-3. Nach Freigabe per Sprache schalten. Der Hook muss `ok`, `device` und einen
-   passenden `datapoint` liefern. Antippen schaltet, Wischen dimmt, langes Drücken
-   öffnet den Farb- und Weißbalken. Weißtöne sind RGB-Näherungen, keine direkte
-   Kelvin-Steuerung. Wirkung und Rückmeldung prüfen, vorherigen Zustand wiederherstellen.
+2. Den Katalog auf `:8088` und Schreibrechte prüfen. In `~/.config/echo-dot-jarvis/tessera.json`
+   **nach Prüfung aller freigegebenen Ziele** `{"catalog":true}` für den gesamten Katalog setzen.
+   Für eine engere Freigabe stattdessen nur geprüfte Paare eintragen, z. B.
+   `{"devices":{"NAME":{"temperature":"IST_ID","setpoint":"SOLL_ID"}}}`.
+   Namen und IDs exakt aus `capTargets` übernehmen. Keine alten `TESSERA_LIGHT_*`- bzw.
+   Einzellicht-Zuordnungen parallel setzen. Eine eigene alte Layout-ID bei Migration nur
+   nach Eigentumsprüfung unter `previous_revisions` als Liste ergänzen, nie eine fremde.
+3. `IOBROKER_URL` der Unit mit der Geräteverwaltung abgleichen. `requirements.txt` in
+   `.venv-panel` installieren. `systemctl --user daemon-reload` und anschließend
+   `systemctl --user restart echo-show-device`. Nach Katalogänderungen neu laden.
+4. Eindeutigen Namen und Datenpunkt über den Resolver testen. Gelöschte, defekte oder
+   mehrdeutige Einträge bekommen keine native Karte. Nur bei Schaltbefehlen kann die
+   Ersatzseite einspringen; die Tessera-Auswahl ist keine Zugriffssperre für diese Seite.
+
+| Daten im Katalog und in der Simple API | Native Bedienung |
+|---|---|
+| `onoff`, schreibbarer boolescher Schalter | Ein/Aus |
+| zusätzlich `brightness` mit Grenzen 0–100 oder `color` als `#RRGGBB` | Wischen bzw. langer Druck für Farbe, Weiß als RGB-Näherung |
+| `setpoint` schreibbar, °C, gültige Grenzen und positive Schrittweite | Solltemperatur innerhalb des Geräterasters; `temperature` als Istwert, `onoff` falls vorhanden |
+| Messwerte mit passender Einheit, z. B. °C, lx, %, W, A, V | Nur Anzeige; eine Kachel allein erzeugt noch keinen Sprachbefehl für diese Messgröße |
+
+Mit einer Temperaturfrage beginnen. Der Thermostat zeigt auch bei einer reinen Frage
+seine Bedienung, der Sensor allein bleibt schreibgeschützt. Erst eine separate
+Touchaktion darf schreiben. `auto` ist hier ein Anzeigestatus, keine Modussteuerung.
+Prüfe denselben Messwert über den KI-Rückweg. Dann freigegebene Touchaktionen einzeln
+am Gerät und im Readback prüfen, Vorzustand wiederherstellen. Keine Schaltung wegen
+fehlender Anzeige wiederholen. Die native Steuerung schreibt direkt auf die gemappten
+Ziele, nicht über zusätzliche Szenen des Sprach-Resolvers.
 
 Während der Geräteanzeige (Standard 60 s) empfängt der Host Touch direkt über die
 verschlüsselte ESPHome-Verbindung auf Port 6053. `subscribe_service_calls` **und**
 `subscribe_states` sind nötig. Bei rein visueller Reaktion im Journal nach
 `Tessera state subscription ready`, `Tessera received` und `Tessera touch` suchen.
-Ein verzögerter Rücklesewert ist möglich. Ohne passende Zuordnung oder bei Fehlern
-bleibt die Add-on-Seite der Rückfallweg. Der Bilderzyklus bleibt aktiv.
+Ein verzögerter Rücklesewert ist möglich. Bei Schaltbefehlen bleibt die Add-on-Seite der Rückfallweg. Der Bilderzyklus bleibt aktiv.
 
 ## 9. Erinnerungen per Sprache
 

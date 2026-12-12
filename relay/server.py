@@ -2,7 +2,7 @@
 
 Fast path: the same local smart-home resolver the XiaoZhi devices use
 (`alexa-direct/smarthome_cli.py`). It writes device datapoints directly, with no
-Alexa round trip and no agent. Anything it cannot resolve goes to the agent.
+Alexa round trip and no agent. Unresolved requests go to the agent unless execution is uncertain.
 """
 import hmac, json, logging, os, pathlib, re, ssl, subprocess, threading, time
 from datetime import datetime, timedelta
@@ -173,6 +173,27 @@ def local_reminder(text):
         return None, None
 
 
+def route_home(messages, result, assistant):
+    """No second attempt after a possible write. Never replay a model reply."""
+    if (not result or result.get('ok') or result.get('failed') or result.get('datapoint')
+            or str(result.get('reason') or '').startswith('fehler:')):
+        return None
+    import urllib.parse
+    device = ' ' + urllib.parse.quote(assistant, safe='') if assistant else ''
+    rule = f"""Für diesen Echo-Turn: Die lokale Erkennung konnte den Satz nicht auflösen.
+Nur für unmittelbare Smart-Home-Gerätebefehle und Gerätefragen, auch Messwerte:
+Verwende via exec ausschließlich ~/.local/share/echo-jarvis-smarthome/echo-home
+mit Argumenten lookup SUCHWORT für eine lesende Suche oder local SATZ{device} für den Auftrag.
+Ersetze SUCHWORT bzw. SATZ durch EIN vollständig URL-kodiertes Argument (Leerzeichen %20).
+Interpretiere den Wunsch, verwende den eindeutigen Katalognamen, sonst frage nach.
+Beispiele: Wie ist die Temperatur von GERÄT? Schalte GERÄT aus. GERÄT auf 40 Prozent.
+GERÄT auf gelb. Stelle GERÄT auf 22 Grad. Fragen niemals in Schreibbefehle umdeuten.
+Nur einmal local ausführen. Kein direkter ioBroker-, HTTP- oder Alexa-Ersatzweg.
+Nur aus aktuellem answer/confirmation antworten. Bei Fehler oder Timeout nicht wiederholen,
+keinen Erfolg behaupten. Andere Anliegen und native Echo-Werkzeuge bleiben unverändert."""
+    return [*messages[:-1], {'role': 'system', 'content': rule}, messages[-1]]
+
+
 def local_smarthome(text, assistant=None):
     """Resolve and execute a command with the shared local resolver.
 
@@ -280,10 +301,17 @@ class Handler(BaseHTTPRequestHandler):
             logging.info('local reminder answered')
             return self.reply(200, self.completion(spoken))
 
-        spoken, _ = local_smarthome(text, assistant=assistant)
+        spoken, result = local_smarthome(text, assistant=assistant)
         if spoken:
             logging.info('local smart-home command answered')
             return self.reply(200, self.completion(spoken))
+
+        if (text and len(text) <= 500 and isinstance(messages[-1], dict)
+                and messages[-1].get('role') == 'user'):
+            body['messages'] = route_home(messages, result, assistant)
+            if body['messages'] is None:
+                return self.reply(200, self.completion(
+                    'Der Gerätestatus ist unklar. Ich wiederhole den Auftrag nicht.'))
 
         if not lock.acquire(False):
             return self.reply(429, {'error': 'voice turn already running'})
