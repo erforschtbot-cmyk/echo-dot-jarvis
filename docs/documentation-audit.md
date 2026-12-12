@@ -86,3 +86,10 @@ und `settings.py` geprüft: echte UI-Beschriftungen, Alias-/smartName-Aufnahme,
 Fähigkeitsziele, Gruppen-ID und Cache-Neuaufbau. Datenpunktmodell und
 herstellerunabhängiges Ziel werden vom aktuell mitgelieferten Simple-API-Backend
 getrennt; ein direkter Universaladapter wird nicht behauptet.
+
+
+Wecker-Sprachweg: Das Relay wurde mit `Wecker um 6:30`, `7`, `7 abends`,
+`5 morgens`, `2` plus Rückfrage `nachts`, `2 nachts` und `in 8 Stunden` als
+Tool-Call-Antwort geprüft. Die Geräteausführung und ein realer Alarm wurden
+nicht gestartet; die Rückmeldung nach dem Tool-Ergebnis ist deshalb weiterhin
+eine Geräte-/Live-Abnahme.

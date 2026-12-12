@@ -185,8 +185,15 @@ weiter funktionieren sollen. Aktuell kein separater Event-only-Modus.
 **Prüfpunkt:** Bild alle 5 Minuten, 60 s sichtbar; Text pausiert den Timer;
 Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustandsnachweis.
 
-## 9. Optional: Erinnerungen und mehrere Echos
+## 9. Wecker, Erinnerungen und mehrere Echos
 
+- **Wecker:** TECHO5 hat `set_alarm`, `list_alarms` und `delete_alarm`. Das Relay
+  prüft Uhrzeit-Rückfragen vor dem Modell: „Wecker um 2“ fragt nach 2 Uhr nachts
+  oder 14 Uhr; „nachts“/„mittags“ beantwortet die Rückfrage. „Wecker um 7 abends“,
+  „Wecker um 2 nachts“ und „Wecker in 8 Stunden“ werden direkt als Zeitwerkzeug
+  übergeben. Eine gesprochene Bestätigung kommt nach der Geräteausführung.
+  Ohne erkennbare Uhrzeit bleibt der normale Modellweg. Kein Wecker wird durch
+  den Testaufruf im Dokument gesetzt.
 - **Erinnerungen:** [Panel-Anleitung, Abschnitt 9](show-panel.md#9-erinnerungen-per-sprache).
   Benötigt den Show-Gerätedienst und `reminder_set`. Einen kurzen, ausdrücklich
   gewünschten Test setzen und Ton/Text zur Fälligkeit prüfen. Kein Vorlesen ohne HA.

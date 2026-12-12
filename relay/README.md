@@ -62,6 +62,22 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
 * Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; alles andere geht an den Agenten.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.
 
+## Wecker-Fast-Path
+
+Das Relay beantwortet einfache Wecker-Sätze vor dem Agenten:
+
+- „Wecker um 7“ → 07:00
+- „Wecker um 7 abends“ → 19:00
+- „Wecker um 2 nachts“ → 02:00
+- „Wecker in 8 Stunden“ → Uhrzeit aus aktueller Hostzeit plus Dauer
+- „Wecker um 2“ → Rückfrage „2 Uhr nachts oder 14 Uhr?“
+
+Das Gerät führt `set_alarm` aus und meldet das Ergebnis zurück. Die
+1–3/12-Uhr-Rückfrage ist nötig, weil die Geräte-Zeitauflösung eine nackte „2“
+sonst als 14:00 deutet. Bei fehlender Uhrzeit oder nicht erkanntem Satz bleibt
+der normale Modellweg. Die Rückfrage gilt pro aufrufender Client-IP; ein
+Follow-up wie „nachts“ wird nur kurz danach als Antwort verstanden.
+
 ## Latenzmessung
 
 `latency-trace.py` liest gleichzeitig das Daemon-Log des Dots (über SSH) und die

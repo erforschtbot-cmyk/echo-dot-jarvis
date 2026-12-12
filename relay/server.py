@@ -5,6 +5,7 @@ Fast path: the same local smart-home resolver the XiaoZhi devices use
 Alexa round trip and no agent. Anything it cannot resolve goes to the agent.
 """
 import hmac, json, logging, os, pathlib, re, ssl, subprocess, threading, time
+from datetime import datetime, timedelta
 import urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -32,6 +33,76 @@ def lat(ev, **kw):
             f.write(json.dumps(rec) + '\n')
     except Exception:
         pass
+
+
+ALARM_WORDS = re.compile(r"\b(?:wecker|alarm)\b", re.IGNORECASE)
+ALARM_TIME = re.compile(r"(?:um\s*)?(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(?:uhr)?", re.IGNORECASE)
+ALARM_PENDING = {}
+ALARM_LOCK = threading.Lock()
+
+
+def alarm_tool(args):
+    return {'id': 'local-alarm', 'object': 'chat.completion',
+            'choices': [{'index': 0,
+                         'message': {'role': 'assistant', 'content': '',
+                                     'tool_calls': [{'id': 'call_alarm_1',
+                                                     'type': 'function',
+                                                     'function': {'name': 'set_alarm',
+                                                                  'arguments': json.dumps(args, ensure_ascii=False)}}]},
+                         'finish_reason': 'tool_calls'}]}
+
+
+def local_alarm(text, client):
+    """Handle an alarm sentence locally, including the 1-3/12 ambiguity."""
+    if not text:
+        return None
+    low = text.casefold()
+    # A short answer to the previous clarification need not contain "Wecker".
+    with ALARM_LOCK:
+        pending = ALARM_PENDING.get(client)
+        if pending:
+            if 'abbrechen' in low or 'doch nicht' in low:
+                ALARM_PENDING.pop(client, None)
+                return 'completion', 'Okay, ich stelle keinen Wecker.'
+            if 'nacht' in low or 'morgens' in low or 'früh' in low or 'frueh' in low:
+                hour = pending[0]
+                ALARM_PENDING.pop(client, None)
+                return 'tool', alarm_tool({'time': f'{hour:02d}:{pending[1]:02d}', 'days': 'once', 'label': 'Wecker'})
+            if 'mittag' in low or 'nachmittag' in low:
+                hour = pending[0] + 12 if pending[0] < 12 else pending[0]
+                ALARM_PENDING.pop(client, None)
+                return 'tool', alarm_tool({'time': f'{hour:02d}:{pending[1]:02d}', 'days': 'once', 'label': 'Wecker'})
+            mt = ALARM_TIME.search(text)
+            if mt:
+                h = int(mt.group(1)); m = int(mt.group(2) or 0)
+                ALARM_PENDING.pop(client, None)
+                return 'tool', alarm_tool({'time': f'{h:02d}:{m:02d}', 'days': 'once', 'label': 'Wecker'})
+            ALARM_PENDING.pop(client, None)
+    if not ALARM_WORDS.search(text):
+        return None
+    duration = re.search(r"\bin\s+(\d+)\s*(stunden?|std|minuten?|min)\b", low)
+    if duration and 'um' not in low:
+        n = int(duration.group(1))
+        unit = duration.group(2)
+        delta = timedelta(hours=n) if unit.startswith(('stunde', 'std')) else timedelta(minutes=n)
+        target = datetime.now() + delta
+        if target.date() <= datetime.now().date() or target.date() == datetime.now().date() + timedelta(days=1):
+            return 'tool', alarm_tool({'time': target.strftime('%H:%M'), 'days': 'once', 'label': 'Wecker'})
+    mt = ALARM_TIME.search(text)
+    if not mt:
+        return None
+    h, m = int(mt.group(1)), int(mt.group(2) or 0)
+    if h > 23 or m > 59:
+        return None
+    period = ('pm' if any(x in low for x in ('abend', 'nachmittag')) else
+              'am' if any(x in low for x in ('nacht', 'morgens', 'früh', 'frueh')) else '')
+    if period == 'pm' and h < 12: h += 12
+    elif period == 'am' and h == 12: h = 0
+    if not period and (1 <= h <= 3 or h == 12):
+        with ALARM_LOCK:
+            ALARM_PENDING[client] = (h, m)
+        return 'completion', f'Meinst du {h} Uhr nachts oder {h + 12} Uhr?'
+    return 'tool', alarm_tool({'time': f'{h:02d}:{m:02d}', 'days': 'once', 'label': 'Wecker'})
 
 
 def gateway_auth():
@@ -196,6 +267,14 @@ class Handler(BaseHTTPRequestHandler):
                 break
 
         assistant = (cfg.get('devices') or {}).get(self.client_address[0])
+        alarm = local_alarm(text, self.client_address[0])
+        if alarm:
+            kind, payload = alarm
+            logging.info('local alarm %s', kind)
+            if kind == 'completion':
+                return self.reply(200, self.completion(payload))
+            return self.reply(200, payload)
+
         spoken, _ = local_reminder(text)
         if spoken:
             logging.info('local reminder answered')
