@@ -7,12 +7,11 @@
 Dieses Repository baut eine Alexa-ähnliche lokale Smart-Home-Sprachsteuerung
 mit zentraler Geräteverwaltung auf Port 8088. Dokumentierte TECHO5-Endgeräte:
 **Echo Dot 2 / BISCUIT** und **Echo Show 5 Gen 1 / CHECKERS**. Keine Home-Assistant-
-Abhängigkeit. Die vorhandenen XiaoZhi-Geräte bleiben an ihrer eigenen Bridge.
+Abhängigkeit. Nur den direkten Echo-Weg verwenden. Keine OpenClaw-Programmdateien ändern.
 Der Repo-Name `echo-dot-jarvis` bleibt aus Kompatibilitätsgründen bestehen.
 
 Es ist kein universeller One-Click-Flasher. Für Echo-only gibt es inzwischen einen gepinnten
-Installer für Resolver und Geräteverwaltungs-Webseite; die vollständige XiaoZhi-Firmware/Bridge
-bleibt im kanonischen XiaoZhi-Repo. Firmware, Modelle, Zugangsdaten, Haus-/Gerätenamen,
+Installer für Resolver und Geräteverwaltungs-Webseite. Firmware, Modelle, Zugangsdaten, Haus-/Gerätenamen,
 ioBroker-Zuordnungen und der lokale Smart-Home-Resolver müssen separat vorhanden
 oder bewusst eingerichtet werden. Fehlendes nicht erfinden.
 

@@ -1,10 +1,16 @@
 # Start hier: Echo Dot oder Show mit vorhandenem OpenClaw einrichten
 
+> **Nur Echo-Direktbetrieb – OpenClaw nicht patchen.** Keine Programmdateien von
+> OpenClaw ändern, keine XiaoZhi-Firmware, Bridge oder Patch-Skripte installieren.
+> Auch bei weiteren Sprachgeräten bleibt der Echo-Weg unabhängig. Nur die reguläre
+> Gateway-API und unterstützte Konfiguration für den Agenten `voice` verwenden.
+> Fehlt eine Schnittstelle, anhalten und den Blocker melden, nicht den Code ändern.
+
 Voraussetzung: **OpenClaw und ein KI-Modell funktionieren bereits.** Dieses
 Repository macht daraus eine lokale Smart-Home-Sprachsteuerung mit Echo als
 Mikrofon/Lautsprecher und bei einem Show zusätzlich Bildschirm. Es installiert
 nicht nochmals OpenClaw.
-Home Assistant, ein Amazon-Konto und XiaoZhi sind für diesen Weg nicht nötig.
+Home Assistant und ein Amazon-Konto sind für diesen Weg nicht nötig.
 
 ## Arbeitsweise für die einrichtende KI
 
@@ -275,8 +281,6 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 - **Mehrere Echos:** zuerst jedes allein abnehmen. Gemeinsames TECHO5-Hauswort und
   Nearest-Verhalten prüfen ([Erklärung](echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte)).
   Relay-429 ersetzt keine Abstimmung; Smart-Home-Aktionen können sonst doppelt laufen.
-- **XiaoZhi:** bei vorhandenen XiaoZhi-Geräten zwingend zum [separaten Systemweg](jarvis-complete-from-zero.md)
-  wechseln. Dessen Bridge/Patches sind keine Voraussetzung für Echos.
 
 ## 10. Abschluss und Übergabe
 
@@ -343,15 +347,17 @@ bestanden sind.** Ein früherer Projektbericht ist kein Nachweis für eine neue 
 
 - [ ] Bei mehreren Echos: Hauswort, Nearest, Raumzuordnung und Gruppen testen. Nur ein Echo
       antwortet, genau eine Aktion erfolgt, kein fremder Raum schaltet.
-- [ ] Bei [XiaoZhi-Geräten](jarvis-complete-from-zero.md): Firmware, OTA-Weg, Bridge und
-      Versionskompatibilität prüfen; Sprachdialog und gemeinsamen Resolver real testen.
+- [ ] Patchfreiheit prüfen: Echo-Relay über die reguläre Gateway-API, lokale Gerätebefehle
+      über den eigenständigen Resolver. Keine OpenClaw-Programmdateien durch den Aufbau
+      verändert, keine fremde Sprach-Bridge vorausgesetzt. Nach Updates beide Wege prüfen.
 - [ ] Nach vereinbartem Neustart Autostart und Funktionen erneut prüfen, beim Show auch
       die nächste Bildmarke und Touch. Protokoll mit allen Einzeltests und offenen Punkten übergeben.
 
 ## Auftrag zum Kopieren an eine neue KI
 
 > OpenClaw und ein Modell laufen bereits. Lies in diesem Repository zuerst
-> docs/START-HERE.md. Ermittle mein Echo-Modell und den vorhandenen Hostzustand.
+> docs/START-HERE.md. Ändere niemals OpenClaw-Programmdateien. Installiere weder
+> fremde Sprach-Bridges noch OpenClaw-Patches. Ermittle mein Echo-Modell und den vorhandenen Hostzustand.
 > Arbeite die passende Reihenfolge Schritt für Schritt mit Prüfpunkt ab.
 > Kläre zuerst das Testgerät und die Gerätequelle. Prüfe Gateway, Sprachdienste,
 > Relay und Gerätezuordnung auf Port 8088 vor dem Flashen. Teste danach Sprache

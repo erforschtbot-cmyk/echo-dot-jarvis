@@ -4,8 +4,7 @@
 
 Die Seite ist **kein OpenClaw-Control-UI-Panel**, keine TECHO5-Seite und kein
 ioBroker-Adapter. Sie ist das einzelne Python-Programm
-`local-smarthome/panel.py` aus dem Projekt
-[xiaozhi-openclaw-local-voice](https://github.com/erforschtbot-cmyk/xiaozhi-openclaw-local-voice),
+`local-smarthome/panel.py` aus dem [festgelegten Quellordner](https://github.com/erforschtbot-cmyk/xiaozhi-openclaw-local-voice/tree/229ee277e72afb49c76491af8b133a611deb0a5b/local-smarthome),
 als systemd-Userdienst auf dem OpenClaw-/Sprachhost.
 
 Sie verwaltet die Daten des gemeinsamen lokalen Smart-Home-Resolvers:
@@ -420,11 +419,6 @@ OPENCLAW_VOICE_DEVICE_ID=echo-dot-1 SMARTHOME_DRY_RUN=1 \
 - TECHO5-Nearest/Hauswort verhindert Echo-Doppelturns. Relay-429 und Webseite
   ersetzen diese Firmware-Abstimmung nicht.
 
-## Mit XiaoZhi zusammen
-
-Wer anschließend XiaoZhi-Geräte installiert, benutzt die vollständige
-Installation des kanonischen Repos. Sie bringt dieselben Resolverdateien und
-eine eigene Bridge-venv mit. Vorher sichern und nicht zwei Installer blind
-abwechselnd ausführen. Danach Relay-Umgebung auf den tatsächlich aktiven Python-
-Interpreter setzen und Echos sowie XiaoZhi-IDs in derselben `room-map.json`
-pflegen. Vollständiger Weg: [Jarvis von null](jarvis-complete-from-zero.md).
+Der Verzeichnisname `jarvis-realtime-bridge` für die Raumdatei ist historisch.
+Keinen Bridge-Dienst installieren. Nur den Echo-Installer verwenden; das externe
+Repository ist ausschließlich eine Quelle für `local-smarthome`, keine weitere Anleitung.

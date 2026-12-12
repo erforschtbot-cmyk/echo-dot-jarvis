@@ -138,9 +138,9 @@ Eine bestehende Unit nicht vollständig durch das Beispiel ersetzen.
 Für ein reines Echo-System installiert
 [`scripts/install-smarthome-panel.sh`](../scripts/install-smarthome-panel.sh)
 den gepinnten Resolver, seine Python-Umgebung und die Webseite `:8088`. Die
-mitgelieferte Relay-Unit zeigt standardmäßig auf diese Umgebung. Wer bereits
-die vollständige XiaoZhi-Bridge installiert hat, setzt `JARVIS_SMARTHOME_PY`
-stattdessen auf deren venv und führt nicht beide Installer blind übereinander aus.
+mitgelieferte Relay-Unit zeigt standardmäßig auf diese Umgebung. Beim manuellen Start
+`JARVIS_SMARTHOME_PY` ausdrücklich auf `$HOME/.local/share/echo-jarvis-smarthome/.venv/bin/python`
+setzen, wie in der Unit. Keine zusätzliche Bridge installieren und OpenClaw nicht patchen.
 
 ### Resolver: Pflicht für die lokale Gerätesteuerung
 

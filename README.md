@@ -1,5 +1,11 @@
 # Echo Dot 2 und Echo Show 5 → Jarvis (TECHO5, ohne Home Assistant)
 
+> **Nur Echo-Direktbetrieb – OpenClaw nicht patchen.** Keine Programmdateien von
+> OpenClaw ändern, keine XiaoZhi-Firmware, Bridge oder Patch-Skripte installieren.
+> Auch bei weiteren Sprachgeräten bleibt der Echo-Weg unabhängig. Nur die reguläre
+> Gateway-API und unterstützte Konfiguration für den Agenten `voice` verwenden.
+> Fehlt eine Schnittstelle, anhalten und den Blocker melden, nicht den Code ändern.
+
 Ziel: Echo Dot 2 oder Show 5 als **lokale Smart-Home-Sprachsteuerung nach dem
 Alexa-Prinzip** – Weckwort, Geräte schalten, dimmen, Werte einstellen/abfragen und
 Antworten hören. Die zentrale Geräteverwaltung läuft unter `http://127.0.0.1:8088/` am Host (im LAN nur bei geschützter Freigabe über `http://<HOST-IP>:8088/`).
@@ -33,7 +39,7 @@ verwenden. Andere Generationen sind hier kein abgenommener Installationsweg.
 
 Weitere Referenzen: [Host-Dienste](docs/host-services.md), [Relay](relay/README.md),
 [Geräteverwaltung](docs/smarthome-webui.md), [Show-Anzeige](docs/show-panel.md),
-[KI-Übergabe](docs/ai-handoff.md), [Pflichtweg bei vorhandenen XiaoZhi-Geräten](docs/jarvis-complete-from-zero.md).
+[KI-Übergabe](docs/ai-handoff.md).
 
 Dokumentationsprüfung: **2026-12-12**. [Befunde und Grenzen](docs/documentation-audit.md).
 
@@ -53,7 +59,7 @@ Dokumentationsprüfung: **2026-12-12**. [Befunde und Grenzen](docs/documentation
 10. [Schritt 7 – Prüfen (mit echten Messwerten)](#10-schritt-7--prüfen-mit-echten-messwerten)
 11. [Rückwege und Wiederherstellung](#11-rückwege-und-wiederherstellung)
 12. [Stolpersteine, die sicher auftreten](#12-stolpersteine-die-sicher-auftreten)
-13. [Fork-Test Xiaozhi (Ergebnis)](#13-fork-test-xiaozhi-ergebnis)
+13. [Prüfung nach einem OpenClaw-Update](#13-prüfung-nach-einem-openclaw-update)
 14. [Das Gesamtsystem: Jarvis, Gateway und die Geräte](docs/ecosystem.md)
 15. [Dateien in diesem Repo](#15-dateien-in-diesem-repo)
 
@@ -138,7 +144,6 @@ Der Unlock ist **nicht** Teil von TECHO5 und wird dort nicht mitgeliefert.
 | **Slot A/B** | Zwei Systemplätze. TECHO5 bootet abwechselnd; ein schlechter Slot fällt zurück. |
 | **Wyoming** | Einfaches Protokoll für STT/TTS (JSON-Zeilen + Binäraudio). |
 | **TECHO5** | Freie Firmware: Alpine Linux statt Fire OS, ESPHome-Sprachsatellit. |
-| **Xiaozhi** | Anderes Sprachprotokoll (WebSocket-Stream) – der Dot kann es ab Werk **nicht**. |
 | **Fast-Path** | Abkürzung im Relay: eindeutige An/Aus-Befehle ohne LLM. |
 
 ---
@@ -330,7 +335,7 @@ Der Relay (`relay/server.py`):
 * holt das Gateway-Token serverseitig aus der OpenClaw-Konfiguration
 * setzt Modell und Session fest (`openclaw/voice`, `user=techo5-household`)
 * **Fast-Path:** nach Wecker- und Erinnerungsprüfung gehen übrige Sätze an den lokalen Resolver `alexa-direct/smarthome_cli.py`
-  – denselben, den die XiaoZhi-Geräte nutzen. Er schreibt die Geräte-Datenpunkte direkt
+  (lokaler Dienst). Er schreibt die Geräte-Datenpunkte direkt
   (kein Agent; der Adapter kann einen Cloud-Weg benötigen) und liefert den gesprochenen Bestätigungstext.
   Nicht auflösbare Sätze gehen an `/v1/chat/completions`.
 * Sonderregeln gehören in den Resolver, nicht in ein Frontend. Bei IR-/Cloud-
@@ -509,7 +514,6 @@ Vor jedem Eingriff gilt: Backup **mit Prüfsumme** anlegen und verifizieren, nic
 | `scp` bricht ab: `sftp-server: not found` | Dropbear ohne SFTP | `ssh root@dot 'cat > /pfad' < datei` |
 | `No space left on device` beim Kopieren | `/tmp` ist 32-MB-tmpfs | nach `/data` schreiben |
 | SSH: `Permission denied (publickey)` nach eigenem Rootfs | Dateien als uid 1000 gepackt → `/root` gehört 1000, Dropbear verweigert | Eigentümer nur im entpackten Build-Baum korrigieren, niemals pauschal auf dem Host `/` chownen |
-| Xiaozhi verbindet nicht | Host ohne Schema → Client nimmt HTTPS | `http://host:port` eintragen |
 | Roter Blink nach dem Wakeword | zweites Wakeword während eines offenen Turns, oder Server schließt mit `silence_after_wake` | nur einmal wecken, Satz direkt sprechen |
 | Stimme klingt verzerrt | Lautstärke 30/30, Pegel am Anschlag (`peak=32767`) | 18–20 einstellen |
 | Wakeword reagiert schlecht | Schwelle zu hoch | 0,85 beibehalten; erst Logs/Position prüfen, nicht ungefragt senken |
@@ -518,37 +522,21 @@ Vor jedem Eingriff gilt: Backup **mit Prüfsumme** anlegen und verifizieren, nic
 
 ---
 
-## 13. Fork-Test Xiaozhi (Ergebnis)
+## 13. Prüfung nach einem OpenClaw-Update
 
-`asmsaifs/techo5` v1.7.11 (Fork des **Echo-Show-5**-Projekts) enthält:
-
-* einen Xiaozhi-Client (WebSocket-Stream),
-* „Assistant on wake word" (jedes Wakeword ein anderer Assistent),
-* im Release einen **Dot-Daemon** `echod-arm-dot`.
-
-Getestet wurde der Daemon in **Slot B** eines Dot 2:
-
-| Prüfung | Ergebnis |
-|---|---|
-| Startet auf Dot-Hardware | ja |
-| Xiaozhi verbindet zu `ws://<host>:8765` | ja |
-| Ein vollständiger Turn | ja (Transkript + Antwort) |
-| Zuverlässiges Turn-Taking | **nein** (leere Erkennung, vorzeitiges Ende, roter Blink) |
-| Update-Kanal | **nein** (Manifest-Signatur passt nicht) |
-
-Laut Projektdoku wurde das Feature auf dem **Echo Show** entwickelt und getestet, nicht auf
-dem Dot. Der Dot-Build entsteht nur, weil beide denselben Quellcode nutzen.
-
-**Fazit:** Für den Dot ist der Fork kein produktionsreifer Weg. Zurückgerollt auf das
-offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
-
----
+Der Echo-Weg hängt nicht von gepatchten OpenClaw-Dateien ab. Das ist keine Garantie
+für unveränderte Schnittstellen. Bei einem regulären Update den Gateway-Test in
+[Schritt 2](docs/START-HERE.md), eine freie Frage und einen lokalen Gerätebefehl
+getrennt prüfen. Bei Fehlern zuerst API, Rechte, TLS und Agentenzuordnung prüfen.
+Nicht neu flashen oder fremde Patches einspielen.
 
 ## 15. Dateien in diesem Repo
 
 | Datei | Inhalt |
 |---|---|
 | `README.md` | diese Anleitung |
+| `docs/ecosystem.md` | Direkter Echo-Sprachweg, Ports und Konfiguration |
+| `docs/jarvis-complete-from-zero.md` | Einstieg und Raumzuordnung für Echos |
 | `relay/server.py` | Dot-Relay mit Fast-Path (keine Secrets, Token werden zur Laufzeit gelesen) |
 | `relay/echo-dot-jarvis-proxy.service` | systemd-User-Unit |
 | `config/proxy.example.json` | Beispiel für die Relay-Konfiguration |
@@ -557,7 +545,6 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `docs/measurements.md` | Messaufbau und alle Zahlen |
 | `docs/echo-show-5.md` | vollständiger CHECKERS-Installations- und Abnahmeweg |
 | `docs/ai-handoff.md` | Einstieg und Grenzen für eine KI ohne Chatkontext |
-| `docs/jarvis-complete-from-zero.md` | Echos + XiaoZhi + OpenClaw von leerem Host/Gerät |
 | `docs/smarthome-webui.md` | Geräteverwaltung `:8088`, Echo-IDs, Räume und Gruppen |
 | `docs/show-panel.md` | **aktueller** Vollbild-Weg: Thin-Client-Add-on, Canvas, 5-Minuten-Takt, Textseite |
 | `host/show-panel/mix.py` | Quellen, Rendern und Zeit-Badge für den Bildzyklus |
@@ -572,7 +559,6 @@ offizielle TECHO5; Slot B bleibt als Experiment inaktiv.
 | `docs/show-mix.md` | älterer `notify_picture`/Browser-Weg, nur noch als Vergleich |
 | `scripts/install-smarthome-panel.sh` | Echo-only-Installation des gepinnten Resolvers und Panels |
 | `host/wyoming_parakeet.py` | verwendeter STT-Wrapper, ohne Transkripttext im Standardlog |
-| `docs/ecosystem.md` | **Gesamtbild**: Gateway, Jarvis-Bridge, XiaoZhi-Geräte, Dot, Ports, Konfigurationsorte |
 
 ---
 
