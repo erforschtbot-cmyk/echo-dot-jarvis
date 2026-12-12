@@ -1,0 +1,15 @@
+    # A group command may only name the group, never an unknown thing. Without
+    # this guard "schalte den quatschapparat aus" switched the speaker's room.
+    _erlaubt = {
+        "schalte", "schalt", "mach", "mache", "stelle", "stell", "dreh", "drehe",
+        "bitte", "mal", "doch", "den", "die", "das", "der", "dem", "ein", "eine",
+        "einen", "an", "aus", "ab", "alles", "alle", "licht", "lichter", "lampe",
+        "lampen", "beleuchtung", "steckdose", "steckdosen", "hier", "prozent",
+        "hell", "dunkel", "heller", "dunkler", "warm", "kalt", "maximum",
+        "minimum", "auf", "zu", "und", "im", "in", "es", "jetzt", "grad",
+        "graden", "deckenlicht", "raumlicht",
+    }
+    _rest = [w for w in str(text).lower().replace("%", " ").split()
+             if w not in _erlaubt and not w.isdigit()]
+    if _rest:
+        return None

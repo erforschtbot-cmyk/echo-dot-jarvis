@@ -52,6 +52,8 @@ def patch_control(text):
         raise SystemExit("local_target anchor missing")
     tail = tail.replace(anchor, body("control_local_target.py") + anchor, 1)
     text = head + "def local_target(" + tail
+    text = insert_before(text, "    # Gerätename im Satz? Dann ist das Gerät gemeint, nicht die Gruppe.",
+                         body("control_group_guard.py"))
     text = insert_before(text, "def handle(text, dry_run=False, assistant=None):",
                          body("control_switch_question.py"))
     text = replace_once(text, "    # Temperaturfrage zuerst:",
