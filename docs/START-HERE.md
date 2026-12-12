@@ -248,6 +248,7 @@ Nur Show: [Show-Panel](show-panel.md). Dot hat keinen Bildschirm.
 2. Go-Add-on bauen, freie UID ermitteln, manuell installieren; `/health` prüfen.
 3. `.venv-panel`, Pakete und DejaVu-Schriften einrichten; Unit-Pfade/IPs anpassen.
 4. Bildzyklus/Keepalive starten; Vollbild, Text/Zurück und Rückkehr zur Uhr testen.
+   [Bilder aus/an und Statusfrage](show-panel.md#automatische-bilder-per-sprache-pausieren) prüfen, Ausgangszustand wiederherstellen.
 5. Erst danach den Katalog aus Schritt 7 nutzen, Show-Gerätedienst und synchronen
    [Resolver-Hook](../host/show-panel/smarthome-hook.md) einrichten.
 6. Eine passende Geräteseite anzeigen, dann Bedienung pro vorhandener Fähigkeit
@@ -259,7 +260,7 @@ Die [nativen Gerätekacheln](show-panel.md#native-gerätekacheln-mit-tessera) f�
 Gerätedienst auf **18094**. Bilddienst nicht einfach abschalten, wenn Buttons
 weiter funktionieren sollen. Aktuell kein separater Event-only-Modus.
 
-**Prüfpunkt:** Bild alle 5 Minuten, 60 s sichtbar; Text pausiert den Timer;
+**Prüfpunkt:** Bei aktivierter Anzeige Bild alle 5 Minuten, 60 s sichtbar; Text pausiert den Timer;
 Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustandsnachweis.
 
 ## 9. Wecker, Erinnerungen und mehrere Echos

@@ -194,6 +194,43 @@ keinen Erfolg behaupten. Andere Anliegen und native Echo-Werkzeuge bleiben unver
     return [*messages[:-1], {'role': 'system', 'content': rule}, messages[-1]]
 
 
+IMAGES = pathlib.Path.home() / '.local/state/echo-show-news/images.state'
+IMAGE_NOUN = r'(?:bilder(?:zyklus)?|bildanzeige|fotozyklus)'
+IMAGES_RE = re.compile(
+    rf'(?:bitte )?(?:(?:schalte?|mache?|stelle?|nimm) )?(?:(?:die|den|das) )?{IMAGE_NOUN} '
+    r'(?:bitte )?(aus|ab|an|ein|einschalten|ausschalten|deaktivieren|aktivieren|stoppen)'
+    r'(?: bitte)?(?: machen| schalten)?')
+IMAGE_QUERY = re.compile(
+    rf'(?:(?:sind|ist) )?(?:(?:die|der) )?{IMAGE_NOUN}(?: (?:an|aus|aktiv|eingeschaltet|ausgeschaltet))?')
+
+
+def local_images(text):
+    """Change only scheduled images, never the Show touch event service."""
+    import tempfile
+    phrase = ' '.join((text or '').lower().split()).rstrip('.!?')
+    match = IMAGES_RE.fullmatch(phrase)
+    if not match and not IMAGE_QUERY.fullmatch(phrase):
+        return None, None
+    try:
+        try:
+            value = IMAGES.read_text().strip().lower()
+        except FileNotFoundError:
+            value = 'on'
+        if not match:
+            if value not in ('on', 'off'):
+                raise ValueError('invalid image state')
+            on = value == 'on'
+            return ('Die Bildanzeige ist an.' if on else 'Die Bildanzeige ist aus.'), {'ok': True, 'images': on}
+        want = match[1] in ('an', 'ein', 'einschalten', 'aktivieren')
+        IMAGES.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', dir=IMAGES.parent, delete=False) as tmp:
+            tmp.write('on\n' if want else 'off\n')
+        os.replace(tmp.name, IMAGES)
+        return ('Bildanzeige eingeschaltet.' if want else 'Bildanzeige ausgeschaltet.'), {'ok': True, 'images': want}
+    except (OSError, ValueError):
+        return 'Die Bildeinstellung ist nicht verfügbar.', {'ok': False}
+
+
 def local_smarthome(text, assistant=None):
     """Resolve and execute a command with the shared local resolver.
 
@@ -295,6 +332,11 @@ class Handler(BaseHTTPRequestHandler):
             if kind == 'completion':
                 return self.reply(200, self.completion(payload))
             return self.reply(200, payload)
+
+        spoken, _ = local_images(text)
+        if spoken:
+            logging.info('local image cycle answered')
+            return self.reply(200, self.completion(spoken))
 
         spoken, _ = local_reminder(text)
         if spoken:

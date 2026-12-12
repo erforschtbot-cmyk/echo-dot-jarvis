@@ -32,6 +32,19 @@ IMAGE_NAME = "card"
 TMP = Path("/tmp/techo5-image-cycle")
 TMP.mkdir(parents=True, exist_ok=True)
 DEVICE_HOLD = TMP / "device-hold"
+# On/off lives outside /tmp so a reboot does not silently re-enable the cycle.
+STATE = Path.home()/'.local/state/echo-show-news/images.state'
+
+
+def images_on():
+    try:
+        return STATE.read_text().strip().lower() == 'on'
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 DEVICE_EVENT = os.environ.get("ECHO_DEVICE_EVENT", "http://127.0.0.1:18094/event")
 
 latest_text = "Der Text kommt vom Host."
@@ -295,6 +308,11 @@ async def main():
             await asyncio.sleep(wait)
         while DEVICE_HOLD.exists():
             await asyncio.sleep(1)
+        if not images_on():
+            print("image cycle off; skipping", flush=True)
+            now = datetime.now()
+            await asyncio.sleep(max(1, (next_boundary(now, allow_current=False) - now).total_seconds()))
+            continue
         try:
             card = pick_card()
             publish(card)

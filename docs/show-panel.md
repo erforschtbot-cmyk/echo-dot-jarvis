@@ -268,6 +268,26 @@ Ablauf pro Lauf:
 7. 60 Sekunden warten.
 8. `addon_command close` gibt den Bildschirm zurück.
 
+### Automatische Bilder per Sprache pausieren
+
+Das Relay erkennt „Bilder aus“, „Schalte die Bilder an“ und „Sind die Bilder an?“
+lokal vor dem Smart-Home-Resolver. Das ist kein Schalter im TECHO5-Setup.
+Relay und Bilderdienst müssen unter demselben Host-Benutzer laufen. Sie teilen
+`~/.local/state/echo-show-news/images.state` (`on`/`off`, ohne Datei an).
+Die Einstellung bleibt über Neustarts erhalten und gilt für den konfigurierten Show.
+Die Statusfrage liest die Einstellung, nicht den Dienstzustand.
+
+„Aus“ überspringt kommende Runden. Eine schon begonnene Karte läuft regulär aus,
+auch mit der Textpause. „An“ setzt den Takt am nächsten Termin fort, ohne Bilder
+nachzuholen. **Dienst weiterlaufen lassen**: Er verarbeitet auch Touch-Ereignisse
+auf Port 18091. Beim Update beide Python-Dateien gemeinsam übernehmen und
+`systemctl --user restart echo-dot-jarvis-proxy echo-show-image-cycle` ausführen.
+
+Abnahme: Ausgangszustand abfragen, ausschalten, am nächsten Termin höchstens eine
+`image cycle off; skipping`-Meldung und keine neue Karte prüfen. Touch und
+Geräteansichten müssen weiter funktionieren. Einschalten, nächste Karte prüfen,
+Ausgangszustand wiederherstellen. Offline-Test: `python3 tools/test_image_switch.py`.
+
 ## 7. Vollbild, Button und Textseite
 
 Die Canvas-Szene:
