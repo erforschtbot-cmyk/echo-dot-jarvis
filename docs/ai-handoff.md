@@ -2,7 +2,8 @@
 
 ## Auftrag und Umfang
 
-Dieses Repository dokumentiert zwei TECHO5-Geräte als zusätzliche Jarvis-Endgeräte:
+Dieses Repository baut eine Alexa-ähnliche lokale Smart-Home-Sprachsteuerung
+mit zentraler Geräteverwaltung auf Port 8088. Dokumentierte TECHO5-Endgeräte:
 **Echo Dot 2 / BISCUIT** und **Echo Show 5 Gen 1 / CHECKERS**. Keine Home-Assistant-
 Abhängigkeit. Die vorhandenen XiaoZhi-Geräte bleiben an ihrer eigenen Bridge.
 Der Repo-Name `echo-dot-jarvis` bleibt aus Kompatibilitätsgründen bestehen.

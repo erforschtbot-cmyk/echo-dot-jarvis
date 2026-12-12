@@ -1,4 +1,4 @@
-# Geräteverwaltung im Browser (`:8088`) – auch für reine Echo-Systeme
+# Geräte integrieren: zentrale Geräteverwaltung auf Port 8088
 
 ## Was sie ist – und was nicht
 
@@ -16,11 +16,107 @@ Sie verwaltet die Daten des gemeinsamen lokalen Smart-Home-Resolvers:
 - Gruppen von Aktoren pro Sprachgerät/Assistenten-ID,
 - Satz-Test als `dry_run` – zeigt das Ziel, schaltet aber nichts.
 
-Die Seite ist optional. OpenClaw-Gespräche und Echo-STT/TTS funktionieren ohne
-sie. Ohne erreichbaren ioBroker bleibt die Geräteliste leer; das ist kein
-Fehler des Sprachmodells.
+**Diese Verwaltung und die Gerätesteuerung gehören zum Hauptaufbau.** Ein
+bestandener Sprachtest allein ist noch kein fertiger Smart-Home-Assistent.
+Hersteller und Gerätename bestimmen nicht die Funktion: entscheidend sind
+**Fähigkeiten**, deren **Datenpunkte** und ein funktionierender **Backend-Anschluss**.
 
-## Echo-only installieren
+## 1. Das Prinzip: ein Gerät, mehrere Fähigkeiten
+
+Ein Gerät besteht aus einem frei gewählten Sprechnamen, einem Raum und seinen
+lesbaren/schreibbaren Funktionen. Jede Funktion bekommt ein eindeutiges Ziel:
+
+- **Schalter:** Ein/Aus → schreibbarer Schalt-Datenpunkt plus Statusrückmeldung.
+- **Dimmer/Licht:** Ein/Aus und Helligkeit; optional Farbe und Farbtemperatur,
+  jeweils eigene Datenpunkte. Ein einzelnes Schaltziel reicht nicht zum Dimmen.
+- **Thermostat:** Solltemperatur schreiben, Isttemperatur lesen; optional Ein/Aus.
+- **Sensor:** Messwert lesen, Einheit anzeigen; kein erfundener Ein/Aus-Schalter.
+- **Weitere Geräte:** weitere Fähigkeiten benötigen auch Unterstützung im
+  Resolver und ggf. Show-Bedienfeld. Ein eingetragenes Ziel allein erzeugt keine
+  neue Steuerlogik. Aktuelle Show-Grenzen: [Gerätebedienfelder](show-panel.md#typen-und-bedienung).
+
+Namen, Hersteller und Räume sind frei. Nicht die persönlichen Gerätenamen einer
+Referenzinstallation übernehmen. Was die Stimme anspricht, ordnet die Verwaltung
+über Namen/Fähigkeit dem echten Ziel zu.
+
+## 2. Wo die Datenpunkte herkommen
+
+```text
+Gerät / Quellsystem (ioBroker, Home Assistant, andere)
+  → Integration bzw. Backend-Adapter
+  → lesbare/schreibbare Datenpunkte mit Typ, Einheit, Grenzen
+  → Geräteverwaltung :8088 (Name, Raum, Fähigkeiten, Gruppen)
+  → lokaler Resolver ← Echo-Sprachbefehl
+  → passender Datenpunkt/Adapter → echte Geräteaktion + Rückmeldung
+```
+
+**Fachlich herstellerunabhängig, technisch nicht automatisch jedes Protokoll:**
+Der veröffentlichte `panel.py`/Resolver nutzt ioBroker Simple API (`getObjects`,
+`getBulk`, `get`, `set`). Deshalb gibt es derzeit oben ein Feld **„ioBroker“**.
+Es ist kein universelles Feld für beliebige Home-Assistant-/MQTT-/REST-Adressen.
+
+- **Gerät bereits in ioBroker:** vorhandenen Adapter und seine Datenpunkte nutzen.
+- **Gerät in Home Assistant oder einem anderen System:** über eine passende,
+  gesondert eingerichtete Integration in ioBroker bereitstellen. Rückmeldung und
+  Schreiben müssen beide funktionieren. Dafür existiert hier kein Universal-Installer.
+- **Direkt ohne ioBroker:** Backend-Adapter ergänzen: Inventar/Metadaten lesen,
+  Zustände lesen, Fähigkeiten in Aktionen übersetzen, Auth sicher verwahren und
+  Fehler/Bestätigung zurückgeben. Home Assistant arbeitet z. B. mit Entities und
+  Service-Aufrufen; bloßes Schreiben eines Zustands ist kein Geräte-Schaltbefehl.
+  Der direkte Adapter ist in diesem Repository noch nicht mitgeliefert.
+
+**Lokal bedeutet:** Sprache und Resolver arbeiten auf dem Host. Ob die eigentliche
+Geräteaktion lokal ist, hängt vom Adapter ab. Für das Ziel „lokal außer KI“ lokale
+Geräteprotokolle/Integrationen wählen; `alexa2` oder andere Cloud-Wege nicht als
+lokal/offline ausgeben. Ein Amazon-Konto ist für den lokalen Echo-Weg nicht nötig.
+
+## 3. Backend vorbereiten
+
+1. Gerät im Quellsystem integrieren und dort eine erlaubte Funktion testen.
+   Pairing/Adaptereinrichtung geschieht dort, nicht auf der Webseite `:8088`.
+2. Für den mitgelieferten Weg die ioBroker-Simple-API bereitstellen; echte Adresse
+   und Port prüfen (oft **8087**, nicht die Gerätewebseite **8088**).
+3. Pro Fähigkeit die existierende Objekt-ID, Typ, Rolle, Einheit, Grenzen,
+   Schreibbarkeit und aktuellen Wert feststellen. Kein Aktorziel raten.
+4. Ziele für den Katalog kenntlich machen: lokale Alias-Struktur oder `smartName`
+   wie unten. Erst ein Gerät vollständig abnehmen, danach die weiteren.
+
+Die Verwaltung entdeckt im gepinnten Code nicht einfach jeden beliebigen
+Adapterzustand als neues Gerät. `localmap.py` liest Alias-Ziele und Objekte mit
+`common.smartName`; zusätzlich kann ein vorhandener Alexa-Katalog einfließen.
+**Der Alexa-Katalog ist kein Muss:** lokale Alias-/smartName-Ziele reichen.
+
+### Lokales Gerät für die Erkennung beschreiben
+
+In ioBroker vorhandene Metadaten gezielt ergänzen, nicht komplette Objekte
+überschreiben. Zwei unterstützte Wege:
+
+- **Alias-Gruppe:** `alias.0.<RAUM>.<GERAET>.<FUNKTION>`; Geschwister gehören zu
+  einem Gerät. `common.alias.id` verweist auf den echten Datenpunkt. Rolle,
+  Datentyp und Schreibbarkeit korrekt setzen; ein gemeinsamer `smartName` kann
+  den Sprechnamen vorgeben. Ohne ihn nutzt dieser Code den Alias-Pfad.
+- **Direktes Objekt:** `common.smartName` als String oder z. B.
+  `{"de":"<SPRECHNAME>"}` am echten Ziel. Fähigkeiten desselben Geräts brauchen
+  konsistente Zuordnung. Kein Alexa-Login ist allein für diese Metadaten nötig.
+
+Erkannte Rollen im lokalen Mapper:
+
+- `switch`, `switch.light`, `switch.power`, `switch.outlet`, `socket` → `onoff`
+- `level.dimmer` → `brightness`
+- `level.color.rgb` → `color`
+- `level.color.temperature` → `colortemp`
+- `level.temperature` → `setpoint`
+- `value.temperature` mit `write=false` → `temperature`
+
+Für Messwerte gibt es außerdem Feuchte/Leistung/Spannung/Strom; die Aufnahme in
+den Katalog bedeutet nicht, dass jede Messart bereits eine eigene Show-Seite hat.
+
+**Wichtig:** Der Mapper übernimmt häufig den echten Ziel-Datenpunkt des Alias,
+nicht den Alias selbst. Auf Alias-Umrechnungen daher nicht blind vertrauen.
+Skalen/Formate am tatsächlich geschriebenen Ziel prüfen (z. B. Helligkeit 0–100
+gegen 0–254, RGB-Hex gegen andere Farbmodelle, Kelvin gegen Mired).
+
+## 4. Echo-only installieren
 
 Das Repo enthält einen kleinen Installer, der **nur** Resolver und Webseite aus
 dem kanonischen, gepinnten XiaoZhi-Stand übernimmt – keine ESP32-Firmware,
@@ -130,23 +226,118 @@ im Raum A derselben Lichtgruppe zuordnen. Das bedeutet nur: Wenn dieser
 Assistent den Satz „Licht an“ an den Resolver sendet, werden die Gruppenziele
 verwendet. Es bedeutet **nicht**, dass die Webseite Mikrofone auswählt.
 
-## Bedienung
-
-URL:
+## 5. Webseite öffnen und ein Gerät einrichten
 
 ```text
-http://<LAN-IP-DES-OPENCLAW-HOSTS>:8088/
+http://<LAN-IP-DES-SPRACHHOSTS>:8088/
 ```
 
-1. Oben echte ioBroker-Simple-API-Adresse prüfen/speichern.
-2. Geräteliste laden: Namen, Fähigkeiten und Datenpunktziele kontrollieren.
-3. Sprechnamen/Räume einzeln pflegen; keine automatisch abgeleitete Zuordnung
-   ungeprüft als Wahrheit übernehmen.
-4. Gruppen: Aktoren wählen, dann Assistenten-IDs zuordnen.
-5. Satz-Test ausführen. Er muss das erwartete Ziel zeigen und darf nichts
-   schalten.
-6. Erst danach einen realen, erlaubten Befehl sprechen; physischen Zustand
-   prüfen und ursprünglichen Zustand wiederherstellen.
+**8088 = Geräteverwaltung auf dem Host. 8087 = Beispielport der ioBroker-API.**
+Das ist weder die Echo-Setup-Seite `:8181` noch OpenClaws Control UI. Bei geändertem
+`--panel-port` den eigenen Port verwenden. `127.0.0.1` im Browser zeigt nur auf
+den Browser-Rechner; für einen anderen PC die LAN-IP des Sprachhosts nehmen.
+
+### A. Backend verbinden
+
+Oben bei **„ioBroker“** die echte Simple-API-Basisadresse eingeben und **„setzen“**
+drücken, dann **„Neu laden“**. Eine leere Liste ist zunächst ein Backend-/
+Katalogproblem, kein KI-Fehler. Bei einem Wechsel des Backend-Hosts auch den
+Katalog neu aufbauen und den Paneldienst neu starten: im gepinnten Code halten
+Module ihre API-Adresse beim Import fest, während die Oberfläche bereits die
+neu gespeicherte Adresse anzeigen kann.
+
+### B. Name und Raum
+
+Über **„Gerät filtern …“** das erkannte Gerät suchen. In der Zeile:
+
+1. **Name:** eindeutigen, gut sprechbaren Namen festlegen.
+2. **Raum:** tatsächlichen Raum eintragen.
+3. **Zustand/Einheit:** gegen das Quellsystem prüfen; fehlender Wert ist nicht AUS.
+4. Änderungen mit **„Speichern“** übernehmen und durch Neuladen prüfen.
+
+Umbenennen hier ist eine Sprechzuordnung, keine Umbenennung der Hardware oder
+aller Objekte im Quellsystem. Die automatisch ermittelte Zuordnung immer prüfen.
+
+### C. Datenpunkte je Fähigkeit
+
+Das Hauptfeld **„Datenpunkt“** ist nicht automatisch das Ziel für jede Funktion.
+Bei mehreren Fähigkeiten **▸** links am Gerät aufklappen. Dort stehen einzelne
+Zeilen für Ein/Aus (`onoff`), Helligkeit (`brightness`), Farbe (`color`),
+Farbtemperatur (`colortemp`), Sollwert (`setpoint`) oder Messwert (`temperature`).
+
+Für jede benötigte Funktion das richtige vorhandene Ziel eintragen, dann
+**„Speichern“**. **×** entfernt eine manuelle Vorgabe zugunsten der automatisch
+erkannten Zuordnung; danach erneut prüfen. Sensorziele dürfen nicht als Aktoren
+eingetragen werden. Die UI bearbeitet erkannte Fähigkeiten; sie ist kein
+beliebiger „neuen Gerätetreiber hinzufügen“-Editor.
+
+**Nicht gefunden?** Die Seite hat in diesem Stand keinen allgemeinen
+„Gerät hinzufügen“-Knopf. Zuerst Integration und Alias-/smartName-Metadaten
+im Quellsystem herstellen, dann den Katalog erneuern. Ein bestehendes Gerät
+umzubiegen ist kein Ersatz für die saubere Aufnahme eines weiteren Geräts.
+
+### D. Ausblenden statt Hardware löschen
+
+**„löschen“** in der Gerätezeile blendet den Eintrag für diesen Resolver aus;
+es löscht nicht das physische Gerät aus ioBroker/Home Assistant. Über
+**„Ausgeblendete“ → „einblenden“** lässt sich das rückgängig machen.
+
+### E. Satz ohne Aktion testen
+
+Unter **„Satz testen – schaltet nichts“** einen Befehl mit dem eigenen
+Sprechnamen eingeben, z. B. `Schalte <SPRECHNAME> an`, dann **„Auflösen“**.
+Im Ergebnis prüfen: erkanntes Gerät, Aktion, Datenpunkt und gewünschter Wert.
+Das äußere `ok` der HTTP-Antwort sagt nur, dass der Testaufruf gelang; auch das
+innere `result` und mögliche Fehler/Mehrdeutigkeiten lesen.
+
+Der Browser-Test übergibt **keine Echo-ID**. Er eignet sich für benannte Geräte,
+nicht als vollständiger Test eines raumlosen Gruppenbefehls. Dafür den CLI-Dry-Run
+mit `OPENCLAW_VOICE_DEVICE_ID` aus dem Abschnitt „Prüfen“ verwenden.
+
+### F. Erst dann per Echo schalten
+
+Einen freigegebenen Befehl sprechen. Echte Wirkung und Rückmeldung kontrollieren,
+nicht nur die gesprochene Bestätigung. Danach den Vorzustand herstellen.
+Bei Dimmer, Farbe oder Thermostat jede benötigte Fähigkeit einzeln testen;
+Grenzen/Formate müssen stimmen. Keine unbestätigten Geräteaktionen blind wiederholen.
+
+## 6. Gruppen: „Licht an“ ohne Gerätenamen
+
+Zuerst die stabile Echo-ID wie im Abschnitt **„Echos in die Seite integrieren“**
+einrichten. Sonst steht bei Gruppen „keine Sprachgeräte gefunden“.
+
+1. **„+ Gruppe anlegen“** wählen und einen eigenen Gruppennamen vergeben.
+2. Gruppe aufklappen; unter **„Sprachassistent (Pflicht)“** den passenden Echo wählen.
+3. Unter **„Geräte“** nur die gewünschten, gemeinsam bedienbaren Aktoren markieren.
+4. **„Gruppen speichern“** drücken (separat vom Speichern der Gerätezeilen).
+5. Mit der zugeordneten Echo-ID einen Dry-Run ausführen und alle Ziele prüfen.
+6. Dann am zugeordneten Echo den freigegebenen Gruppenbefehl testen.
+
+Der Raumname allein ist keine Zuordnung. Entscheidend ist die Assistenten-ID,
+die der Relay aus der Client-IP übergibt. Gruppen nicht unnötig überlappen lassen;
+ein einzelner Befehl darf nicht ungewollt mehrere Aktoren schalten.
+
+## 7. Neue Geräte und neue Fähigkeiten nachladen
+
+**„Neu laden“** fragt die Webseite neu ab, baut aber einen vorhandenen lokalen
+Katalog nicht zwangsläufig neu. Nach neuen Alias-/smartName-Objekten oder geändertem
+Backend den Mapper mit demselben Dienstnutzer und der richtigen Backend-Adresse
+bewusst neu ausführen (liest Geräteobjekte, schreibt nur den lokalen Katalog):
+
+```bash
+~/.local/share/echo-jarvis-smarthome/.venv/bin/python \
+  ~/.local/share/alexa-direct/localmap.py
+```
+
+Vorher `settings.json`/eigene Backend-Adresse prüfen; bestehende Betreiberdateien
+sichern. Ausgaben können Gerätenamen und Objekt-IDs enthalten, nicht öffentlich
+posten. Bei zusätzlicher Alexa-Katalogquelle deren `catalog.py` getrennt prüfen/
+aktualisieren; für rein lokale Geräte nicht eigens einen Alexa-Zugang einrichten.
+Anschließend **„Neu laden“**, Fähigkeiten und Ziele erneut abnehmen.
+
+Bei verändertem API-Host den Paneldienst kontrolliert neu starten. Der optionale
+Show-Gerätedienst lädt seinen Katalog ebenfalls nur beim Start: nach Änderungen
+`echo-show-device.service` neu starten. Dafür kein Echo neu flashen.
 
 ## Prüfen
 

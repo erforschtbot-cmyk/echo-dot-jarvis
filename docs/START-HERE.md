@@ -1,7 +1,9 @@
 # Start hier: Echo Dot oder Show mit vorhandenem OpenClaw einrichten
 
 Voraussetzung: **OpenClaw und ein KI-Modell funktionieren bereits.** Dieses
-Repository ergänzt ein Sprachgerät. Es installiert nicht nochmals OpenClaw.
+Repository macht daraus eine lokale Smart-Home-Sprachsteuerung mit Echo als
+Mikrofon/Lautsprecher und bei einem Show zusätzlich Bildschirm. Es installiert
+nicht nochmals OpenClaw.
 Home Assistant, ein Amazon-Konto und XiaoZhi sind für diesen Weg nicht nötig.
 
 ## Arbeitsweise für die einrichtende KI
@@ -17,8 +19,17 @@ Flashen löscht Daten und braucht eine ausdrückliche Freigabe. Tasten am Gerät
 und die Browserfreigabe erfordern eine Person vor Ort. Geheimnisse ausschließlich
 lokal/sicher eingeben, nicht in Git oder den Abschlussbericht schreiben.
 
-**Minimalziel:** Wakeword → deutscher Satz → OpenClaw → hörbare Antwort.
-Erst danach Smart Home und Show-Oberflächen ergänzen.
+**Hauptziel:** Alexa-ähnliche Gerätebedienung mit lokaler Sprache und lokaler
+Befehlsauflösung. Die Webseite **`http://<HOST-IP>:8088/`** ist die zentrale
+Geräteverwaltung: Sprechnamen/Räume → Fähigkeiten → Datenpunkte → Geräteaktion.
+Ob ein Gerät aus ioBroker, Home Assistant oder einem anderen System stammt, ist
+für dieses Modell unerheblich; der Backend-Adapter muss seine Datenpunkte lesen
+und schreiben können. Mitgeliefert ist der ioBroker-Simple-API-Anschluss, kein
+fertiger Direktadapter für jedes System. Details in Schritt 7.
+
+**Zwischenziel:** Wakeword → deutscher Satz → OpenClaw → hörbare Antwort.
+Das prüft nur den Sprachweg. Fertig ist der Hauptaufbau erst nach dem erfolgreichen
+Smart-Home-Test. Show-Bilder und weitere Ausbauten kommen danach optional dazu.
 
 ## 1. Bestand und Kompatibilität prüfen (noch nichts verändern)
 
@@ -109,7 +120,7 @@ Unlock/Wipe überspringen. Benötigte Fähigkeiten gegen den installierten Build
 **Prüfpunkt:** Gerät bootet stabil, Netzwerk funktioniert, Release und Slotstatus
 wurden gelesen. Bei Testslot die vorgesehene Gesundheitsfrist abwarten. Backup privat behalten.
 
-## 6. Sprache verbinden und Minimalziel abnehmen
+## 6. Sprache verbinden und den Sprachweg abnehmen
 
 Setup-Seite am Gerät öffnen, Browser physisch freigeben. Eintragen:
 
@@ -124,14 +135,22 @@ Speichern und Werte zurücklesen. Wakeword einstellen, eine harmlose Frage stell
 
 **Prüfpunkt:** Wakeword → verständliches STT-Transkript → Relay/Agent-Antwort →
 hörbare Ausgabe. Logs diesen Stufen zuordnen. Danach Setup-Seite schließen.
-**Hier ist der Sprachassistent fertig.** Alles Folgende ist optional.
+**Der Sprachweg ist jetzt geprüft.** Weiter zur Geräteintegration; die Hauptaufgabe
+Smart-Home-Steuerung ist damit noch nicht fertig.
 
-## 7. Optional: Smart Home (ioBroker)
+## 7. Hauptaufgabe: Geräte integrieren und per Sprache steuern
 
-Nur bei gewünschter Gerätesteuerung: [Geräteverwaltung](smarthome-webui.md).
-Erst ioBroker samt passenden Geräteadaptern und Simple API bereitstellen; deren
-Installation ist nicht Bestandteil dieses Repos. Ohne ioBroker ist ein eigener
-Adapter nötig. Die Webseite `:8088` ist ein separater Dienst, nicht OpenClaws UI.
+Lies [Geräteintegration und Webseite :8088](smarthome-webui.md) vollständig.
+Die Webseite verwaltet herstellerunabhängig Geräte und deren Datenpunkte.
+Der mitgelieferte Backend-Weg liest/schreibt diese über ioBroker Simple API.
+Für Home Assistant oder andere Quellen gibt es zwei Wege: deren Zustände/Aktionen
+über eine geprüfte Integration in ioBroker bereitstellen oder einen direkten
+Backend-Adapter implementieren. Nur eine fremde URL einzutragen übersetzt kein
+Protokoll. Home-Assistant-Entity-ID und ioBroker-Datenpunkt sind nicht dasselbe.
+
+Die physische Geräteanbindung geschieht im Quellsystem; die Webseite ergänzt
+Sprechname, Raum, Fähigkeiten und Zielzuordnung. Sie ersetzt nicht Zigbee-Pairing,
+Gerätetreiber oder die Authentifizierung einer fremden API.
 
 1. Gepinnten Echo-only-Resolver/Panel installieren oder vorhandenen wiederverwenden.
 2. ioBroker-Adresse, Katalog, Sprechnamen, Räume und Datenpunktziele prüfen.
@@ -141,7 +160,8 @@ Adapter nötig. Die Webseite `:8088` ist ein separater Dienst, nicht OpenClaws U
    eintragen. Das ist keine Mikrofon-Abstimmung.
 5. Erst Dry-Run, dann genau ein freigegebener physischer Test; Vorzustand wiederherstellen.
 
-**Prüfpunkt:** Richtiger Datenpunkt, bestätigte reale Wirkung und korrekte Antwort.
+**Prüfpunkt/Hauptziel erreicht:** Richtiger Datenpunkt, bestätigte reale Wirkung
+und korrekte gesprochene Antwort für die benötigten Gerätefähigkeiten.
 HTTP 200 allein ist kein Schaltbeweis. Nicht aufgelöste Befehle können an den Agenten
 gehen; dessen Werkzeuge/Berechtigungen separat prüfen.
 
@@ -193,6 +213,9 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 > OpenClaw und ein Modell laufen bereits. Lies in diesem Repository zuerst
 > docs/START-HERE.md. Ermittle mein Echo-Modell und den vorhandenen Hostzustand.
 > Arbeite die passende Reihenfolge Schritt für Schritt mit Prüfpunkt ab.
-> Beginne mit Sprache allein. Smart Home und Show-Anzeige nur nach meiner Auswahl.
+> Prüfe zuerst den Sprachweg. Richte danach als Hauptaufgabe die Geräteverwaltung
+> auf Port 8088 und meine Gerätefähigkeiten/Datenpunkte ein. Show-Zusatzanzeigen
+> nur nach meiner Auswahl. Prüfe, welche Backends direkt unterstützt sind und wo
+> eine Integration oder ein Adapter nötig ist.
 > Übernimm keine fremden Namen, Räume, IPs oder Geheimnisse. Frage vor Flashen und
 > realen Schalt-Tests. Melde nur nachgewiesene Ergebnisse und stoppe bei einem Blocker.

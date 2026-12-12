@@ -10,7 +10,7 @@ eine KI, die keinen früheren Chat und keinen bestehenden Host kennt.
 
 | Ziel | Benötigte Teile | Einstieg |
 |---|---|---|
-| Nur Echo Dot/Show als Jarvis | OpenClaw, STT, TTS, Echo-Relay; optional Resolver + Geräteverwaltung | dieses Repo, danach [Echo-only-Webseite](smarthome-webui.md) |
+| Nur Echo Dot/Show als Jarvis | OpenClaw, STT, TTS, Echo-Relay, Resolver + Geräteverwaltung | dieses Repo, danach [Echo-only-Webseite](smarthome-webui.md) |
 | Echos plus XiaoZhi-Waveshare-Geräte | alles oben plus XiaoZhi-Firmware, Bridge `:8765/:8766` und deren OpenClaw-Integration | zusätzlich das [kanonische XiaoZhi-Repo](https://github.com/erforschtbot-cmyk/xiaozhi-openclaw-local-voice) |
 | Nur Fragen/Gespräche, kein Smart Home | Resolver, ioBroker und `:8088` entfallen | Echo-Relay bzw. XiaoZhi-Bridge direkt zu OpenClaw |
 | Smart Home ohne ioBroker | eigener Katalog- und Schreibadapter nötig | nicht durch vorhandene Skripte fertig implementiert |
@@ -97,7 +97,7 @@ Direktweg benötigt diese XiaoZhi-Patches nicht.
 
 Die verbindliche Reihenfolge steht in [START-HERE.md](START-HERE.md):
 Bestand → Gateway-Anbindung → STT/TTS → Relay → passender Geräteweg → Sprachtest
-→ optional Smart Home → optional Show-Anzeige. Erst nach bestandener Sprache
+→ Geräteverwaltung/Smart Home → optional Show-Anzeige. Erst nach bestandener Sprache
 XiaoZhi oder weitere Funktionen ergänzen.
 
 ### Echo-IDs für Räume/Gruppen

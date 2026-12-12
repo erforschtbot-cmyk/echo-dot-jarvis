@@ -8,7 +8,8 @@ und ein Modell laufen bereits. Kein Firmware-Flash und keine Live-Änderung.
 ## Behoben
 
 - Ein verbindlicher Einstieg: [START-HERE.md](START-HERE.md), mit getrenntem
-  Dot-/Show-Weg, minimalem Sprachziel und optionalen Erweiterungen.
+  Dot-/Show-Weg, Sprachtest als Zwischenziel, Smart Home als Hauptaufgabe und
+  optionalen Show-Erweiterungen.
 - Prüfpunkt und Stop-Bedingung je Phase; kein Show-Add-on vor funktionierender Sprache.
 - Dot: Backup vor dem ersten Wipe ausdrücklich vorangestellt; Firmware-Pin auch
   in den ausführbaren Beispielbefehlen gesetzt.
@@ -78,3 +79,10 @@ numerischer Fallback, Thermostatgrenzen, Sensor/fehlender Raum), ohne Gerätezug
 Die sechs zentralen Projekt-/Modell-/OpenClaw-Dokumentationsquellen wurden per HTTP
 geprüft; die OpenClaw-HTML-Seite lieferte 403, ihre `.md`-Fassung war erreichbar.
 Das prüft keine Firmware-Assets, XDA-Freigaben oder vollständigen Modell-Downloads.
+
+
+Die Geräteverwaltung wurde außerdem gegen den gepinnten `panel.py`, `localmap.py`
+und `settings.py` geprüft: echte UI-Beschriftungen, Alias-/smartName-Aufnahme,
+Fähigkeitsziele, Gruppen-ID und Cache-Neuaufbau. Datenpunktmodell und
+herstellerunabhängiges Ziel werden vom aktuell mitgelieferten Simple-API-Backend
+getrennt; ein direkter Universaladapter wird nicht behauptet.

@@ -1,8 +1,16 @@
 # Echo Dot 2 und Echo Show 5 → Jarvis (TECHO5, ohne Home Assistant)
 
-Anleitung: von einem gebrauchten Echo Dot 2 oder Show 5 bis zu einem Sprachassistenten, der
-auf „Hey Jarvis" hört, Befehle ausführt und antwortet – ohne Amazon-Konto und ohne Home
-Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles nachbauen kann.
+Ziel: Echo Dot 2 oder Show 5 als **lokale Smart-Home-Sprachsteuerung nach dem
+Alexa-Prinzip** – Weckwort, Geräte schalten, dimmen, Werte einstellen/abfragen und
+Antworten hören. Die zentrale Geräteverwaltung läuft unter **`http://<HOST-IP>:8088/`**.
+Sie verbindet Sprechnamen und Gerätefähigkeiten mit Datenpunkten, unabhängig vom
+Hersteller. Freie KI-Fragen kommen zusätzlich dazu.
+
+Spracherkennung, Sprachausgabe und die Befehlsauflösung laufen lokal; das KI-Modell
+kann extern laufen. Geräte selbst sind nur dann cloudfrei, wenn ihr Steuerweg lokal
+ist. Amazon/Alexa und Home Assistant sind keine Pflicht; Home Assistant oder andere
+Systeme können Gerätequellen sein. Der mitgelieferte Backend-Anschluss verwendet
+ioBroker Simple API; ein direkter Anschluss anderer Systeme braucht einen Adapter.
 
 > Dieses Repository dokumentiert einen real gebauten und getesteten Aufbau. Gerätespezifische
 > Kennungen, Tokens und Schlüssel sind absichtlich **nicht** enthalten.
@@ -11,8 +19,9 @@ Assistant. Geschrieben so, dass jemand (oder eine KI) **ohne Vorwissen** alles n
 
 **[Start hier: verbindliche Reihenfolge für eine KI ohne Vorwissen](docs/START-HERE.md)**
 
-Voraussetzung: OpenClaw und ein Modell laufen. Erst Sprache funktionsfähig machen,
-danach optional Smart Home und Show-Anzeige. Die Startseite führt jeweils zum
+Voraussetzung: OpenClaw und ein Modell laufen. Erst den Sprachweg prüfen,
+danach die zentrale Geräteverwaltung und Smart-Home-Steuerung einrichten.
+Nur Show-Zusatzanzeigen und weitere Ausbauten sind optional. Die Startseite führt jeweils zum
 passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
 
 Die folgenden Installationsabschnitte gelten **nur für Dot 2 / BISCUIT**.
