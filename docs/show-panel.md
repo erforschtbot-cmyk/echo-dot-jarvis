@@ -308,14 +308,24 @@ http://<IOBROKER>:8087/set/<datenpunkt>?value=<wert>
 
 ### Typen und Bedienung
 
-| Typ | Anzeige |
-|---|---|
-| Licht (`brightness`, `color`, `colortemp`) | Toggle, Helligkeits-Stepper, Farb-Presets Warm/Neutral/Kalt/Rot/Gelb/Blau |
-| Schalter/Steckdose (`onoff`) | Toggle, Status |
-| Klima/Heizung (`setpoint`) | Toggle, Sollwert-Stepper; Bereich aus ioBroker `min`/`max`, sonst 10–30 °C |
-| Wasserkocher/Thermostat | Toggle, Sollwert 0–100 °C, Istwert |
-| Monitor/TV | Status, Ein/Aus-Button |
-| Sonstiges | Name, Typ, Raum, Status |
+Die Zuordnung erfolgt **über Fähigkeiten und Datenpunkte**, nicht über den
+Gerätenamen. Der Name ist nur die Überschrift. So funktioniert derselbe Code für
+jedes Gerät derselben Art.
+
+| Geräteart | Erkennung | Anzeige |
+|---|---|---|
+| Schalter/Steckdose | `onoff` oder `powerState`, sonst nichts | Toggle, Status |
+| Dimmer/Licht | `brightness`, `color`, `colortemp` | Toggle, Helligkeits-Stepper, Farb-Presets |
+| Thermostat | `setpoint`, zusätzlich `temperature` | Toggle, Sollwert-Stepper, Istwert; Bereich aus `min`/`max`, sonst 0–100 °C |
+| Temperatursensor | nur `temperature` | Istwert |
+| Rollladen | `position` | Positions-Stepper |
+| Media/TV | `powerState` plus Name/Fallback | Status, Ein/Aus |
+| Unbekannt | keine passende Fähigkeit | Name, Typ, Raum, Status |
+
+Die konkreten Datenpunkte stehen in `capTargets`. Der Bereich eines Sollwerts
+kommt aus dem ioBroker-Objekt (`common.min`/`common.max`); fehlt er, gilt
+0–100 °C. Ein Gerät wird also nicht wegen seines Namens, sondern wegen seiner
+Fähigkeiten bedient.
 
 Farb-Presets setzen den `color`-Datenpunkt als Hex-Wert. Die Helligkeit geht auf
 `brightness`, Ein/Aus auf `onoff`. Bei einem echten Farbkreis bräuchte es ein

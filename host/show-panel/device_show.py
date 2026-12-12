@@ -116,10 +116,10 @@ def kind_of(dev, name):
         x in n for x in ("licht", "lampe", "strahler", "beleuchtung")
     ):
         return "Licht", "mdi:lightbulb"
-    if "setpoint" in caps or "temperature" in caps or any(
-        x in n for x in ("klima", "heizung", "thermostat")
-    ):
-        return "Klima / Heizung", "mdi:air-conditioner"
+    if "setpoint" in caps:
+        return "Thermostat", "mdi:thermometer"
+    if "temperature" in caps and "onoff" not in caps:
+        return "Temperatursensor", "mdi:thermometer"
     if "position" in caps or any(x in n for x in ("rollo", "jalousie", "markise")):
         return "Rollladen", "mdi:blinds"
     if any(x in n for x in ("steckdose", "schalter")):
@@ -244,9 +244,7 @@ def scene_for(result):
             })
     elif "setpoint" in capset:
         target = caps.get("setpoint")
-        low, high = number_range(target, 10.0, 30.0)
-        if "wasserkocher" in name.casefold() or "kocher" in name.casefold():
-            low, high = number_range(target, 0.0, 100.0)
+        low, high = number_range(target, 0.0, 100.0)
         setpoint = current_value(result, dev, "setpoint")
         if isinstance(setpoint, bool) or not isinstance(setpoint, (int, float)):
             setpoint = result.get("setpoint", low)
@@ -267,6 +265,15 @@ def scene_for(result):
             children[-1]["children"].append(
                 {"type": "text", "text": f"Ist: {float(actual):g} °C", "size": "body"}
             )
+    elif "temperature" in capset and "onoff" not in capset:
+        actual = get_plain(caps.get("temperature"))
+        children.append({
+            "type": "card",
+            "accent": "accent",
+            "children": [
+                {"type": "text", "text": f"Ist: {status_text(actual)} °C", "size": "title"},
+            ],
+        })
     elif "onoff" in capset or "powerState" in capset:
         children.append({
             "type": "card",
