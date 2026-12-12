@@ -1,0 +1,30 @@
+def suggestions():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "geraete-vorschlaege.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return []
+    return data.get("devices") or [] if isinstance(data, dict) else []
+
+
+def adopt(name):
+    """Take one suggested device into the fixed list. Nothing else changes."""
+    base = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(base, "geraete.json"), encoding="utf-8") as handle:
+        master = json.load(handle)
+    found = next((d for d in suggestions() if d.get("name") == name), None)
+    if not found:
+        raise ValueError("kein Vorschlag mit diesem Namen")
+    if any((d.get("name") or "").casefold() == name.casefold() for d in master["devices"]):
+        raise ValueError("steht bereits in der Liste")
+    master["devices"].append({"id": found.get("id"), "name": found.get("name"),
+                              "room": found.get("room"), "caps": found.get("caps") or {},
+                              "broken": [], "present": True})
+    master["editedAt"] = int(time.time()) if "time" in globals() else None
+    tmp = os.path.join(base, ".geraete.tmp")
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(master, handle, ensure_ascii=False, indent=1)
+    os.replace(tmp, os.path.join(base, "geraete.json"))
+    export_view()
+    return found

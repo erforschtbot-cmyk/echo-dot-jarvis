@@ -38,31 +38,45 @@ Namen, Hersteller und Räume sind frei. Nicht die persönlichen Gerätenamen ein
 Referenzinstallation übernehmen. Was die Stimme anspricht, ordnet die Verwaltung
 über Namen/Fähigkeit dem echten Ziel zu.
 
-## 2. Wo die Datenpunkte herkommen
+## 2. Die Geräteliste ist die einzige Quelle
 
 ```text
-Gerät / Quellsystem (ioBroker, Home Assistant, andere)
-  → Integration bzw. Backend-Adapter
-  → lesbare/schreibbare Datenpunkte mit Typ, Einheit, Grenzen
-  → Geräteverwaltung :8088 (Name, Raum, Fähigkeiten, Gruppen)
-  → lokaler Resolver ← Echo-Sprachbefehl
-  → passender Datenpunkt/Adapter → echte Geräteaktion + Rückmeldung
+Geräteverwaltung :8088
+   │  führt die Liste: Name · Raum · Fähigkeit → ein Ziel
+   ↓
+geraete.json  (eine Datei, nur von der Verwaltung geschrieben)
+   ↓
+Echo-Sprachbefehl → Resolver → Ziel → Geräteaktion + Rückmeldung
 ```
 
-**Fachlich herstellerunabhängig, technisch nicht automatisch jedes Protokoll:**
-Der veröffentlichte `panel.py`/Resolver nutzt ioBroker Simple API (`getObjects`,
-`getBulk`, `get`, `set`). Deshalb gibt es derzeit oben ein Feld **„ioBroker“**.
-Es ist kein universelles Feld für beliebige Home-Assistant-/MQTT-/REST-Adressen.
+Die Geräteverwaltung führt **eine Liste**. Diese Liste ist die einzige Quelle für
+alle Geräte. Ein Eintrag besteht aus: Name, Raum und den Fähigkeiten mit je einem
+Ziel (Datenpunkt).
 
-- **Gerät bereits in ioBroker:** vorhandenen Adapter und seine Datenpunkte nutzen.
-- **Gerät in Home Assistant oder einem anderen System:** über eine passende,
-  gesondert eingerichtete Integration in ioBroker bereitstellen. Rückmeldung und
-  Schreiben müssen beide funktionieren. Dafür existiert hier kein Universal-Installer.
-- **Direkt ohne ioBroker:** Backend-Adapter ergänzen: Inventar/Metadaten lesen,
-  Zustände lesen, Fähigkeiten in Aktionen übersetzen, Auth sicher verwahren und
-  Fehler/Bestätigung zurückgeben. Home Assistant arbeitet z. B. mit Entities und
-  Service-Aufrufen; bloßes Schreiben eines Zustands ist kein Geräte-Schaltbefehl.
-  Der direkte Adapter ist in diesem Repository noch nicht mitgeliefert.
+**Es gibt keinen Abgleich.** Nichts wird aus ioBroker, Alexa oder Home Assistant
+übernommen oder überschrieben. Ändert sich dort etwas, bleibt die Liste, wie der
+Besitzer sie hat.
+
+- **Neue Geräte** erscheinen nur als Vorschlag und kommen erst durch Bestätigung
+  in die Liste. Nichts wird ungefragt aufgenommen.
+- **Fällt ein Gerät weg**, bleibt der Eintrag stehen und wird als nicht erreichbar
+  gekennzeichnet. Gelöscht wird nur vom Besitzer.
+- **Namen sind eindeutig.** Ein Name steht genau einmal in der Liste.
+
+Das Ziel ist eine Adresse, die das jeweilige Backend versteht. Welches System
+dahintersteht, entscheidet der Besitzer: ioBroker ist nur ein Beispiel, Home
+Assistant oder etwas Eigenes sind gleichwertig, solange Lesen und Schreiben
+funktionieren. Die Liste selbst kennt kein Protokoll.
+
+**Fachlich herstellerunabhängig, technisch nicht automatisch jedes Protokoll:**
+Der mitgelieferte Resolver spricht ioBroker Simple API (`get`, `set`). Ein anderes
+Backend braucht einen passenden Adapter: Ziele lesen, Werte schreiben, Fehler
+zurückgeben. Ein Universal-Installer dafür existiert hier nicht; die Liste bleibt
+davon unberührt.
+
+**Vorschläge stammen aus dem Backend.** Die Verwaltung darf dort nachsehen und
+Neues anbieten — sie übernimmt es aber nicht selbst. Ohne Klick des Besitzers
+ändert sich die Liste nicht.
 
 **Lokal bedeutet:** Sprache und Resolver arbeiten auf dem Host. Ob die eigentliche
 Geräteaktion lokal ist, hängt vom Adapter ab. Für das Ziel „lokal außer KI“ lokale
@@ -173,6 +187,11 @@ die Python-Quellen/HassIL-Satzvorlagen, legt neutrale Konfigurationsdateien an,
 erzeugt eine eigene venv (`hassil==3.12.1`, `pyyaml==6.0.3`), rendert die Unit,
 startet sie und prüft lokalen HTTP-Zugriff.
 
+Der Installer ergänzt die gepinnten Quellen um die feste Geräteliste
+(`geraete.json`, `deviceindex.py`, `devices_export.py`) und richtet den
+Zehn-Minuten-Abruf ein. Beim ersten Lauf wird der aktuelle Backend-Stand einmalig
+als Liste übernommen; danach ändert sich die Liste nur noch durch den Besitzer.
+
 Es überschreibt **nicht** vorhandene `bridges.json`, `rooms_overrides.json` oder
 `room-map.json`. Python-Quellen werden aktualisiert. Daher vor einem späteren
 Update Laufzeitverzeichnis sichern und Upstream-Unterschiede prüfen.
@@ -218,8 +237,11 @@ Wichtige Betreiberdateien unter `~/.local/share/alexa-direct/`:
 
 | Datei | Inhalt |
 |---|---|
-| `settings.json` | über die Seite gespeicherte ioBroker-Adresse |
-| `names_overrides.json` | Sprechnamen, Ausblenden, Ziel-Overrides |
+| `geraete.json` | **die Geräteliste** — einzige Quelle für Sprache und Anzeige |
+| `geraete-vorschlaege.json` | im Backend gefundene, noch nicht übernommene Geräte |
+| `devices.json` | Abzug der Liste für den Sprachweg (wird automatisch erneuert) |
+| `settings.json` | über die Seite gespeicherte Backend-Adresse |
+| `names_overrides.json` | Sprechnamen, Ausblenden, Ziel-Vorgaben |
 | `rooms_overrides.json` | bestätigte Räume |
 | `groups.json` | Aktorgruppen und zugeordnete Assistenten-IDs |
 | `catalog.json`, `localmap.json`, `rooms.json` | erzeugte Katalog-/Raumsichten |

@@ -69,9 +69,10 @@ done
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-cp "$SRC/control.py" "$SRC/smarthome_cli.py" "$STAGE/"
+cp "$SRC/control.py" "$SRC/smarthome_cli.py" "$SRC/panel.py" "$SRC/hassil_router.py" "$STAGE/"
 python3 "$HERE/prepare-echo-resolver.py" "$STAGE"
-for f in control.py smarthome_cli.py; do
+python3 "$HERE/prepare-echo-fixed-list.py" "$STAGE"
+for f in control.py smarthome_cli.py panel.py hassil_router.py; do
   if [[ -e "$DEST/$f" ]] && ! cmp -s "$DEST/$f" "$SRC/$f" && ! cmp -s "$DEST/$f" "$STAGE/$f"; then
     echo "Local changes in $DEST/$f; back up and merge manually" >&2; exit 1
   fi
@@ -83,6 +84,9 @@ for f in catalog.py control.py fuzzy.py groups.py hassil_router.py localmap.py l
   install -m 0644 "$from/$f" "$DEST/$f"
 done
 (umask 077; printf '%s\n' "$IOBROKER_URL" > "$RUNTIME/api-url")
+for f in deviceindex.py devices_export.py geraete_seed.py; do
+  install -m 0644 "$HERE/../host/show-panel/$f" "$DEST/$f"
+done
 install -m 0755 "$HERE/echo-home" "$RUNTIME/echo-home"
 rm -rf "$DEST/hassil-data.new"
 cp -a "$SRC/hassil-data" "$DEST/hassil-data.new"
@@ -149,7 +153,40 @@ EOF_UNIT
 
 if ((START)); then
   systemctl --user daemon-reload
-  systemctl --user enable --now geraeteverwaltung.service
+  cat > "$UNIT_DIR/echo-devices-export.service" <<EOF_EXPORT
+[Unit]
+Description=Write the device list for the voice path
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=$DEST
+Environment=PYTHONPATH=$DEST
+ExecStart=$RUNTIME/.venv/bin/python $DEST/devices_export.py
+Nice=10
+EOF_EXPORT
+cat > "$UNIT_DIR/echo-devices-export.timer" <<EOF_TIMER
+[Unit]
+Description=Refresh the device list every ten minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+Unit=echo-devices-export.service
+
+[Install]
+WantedBy=timers.target
+EOF_TIMER
+systemctl --user daemon-reload
+systemctl --user enable --now geraeteverwaltung.service
+systemctl --user enable --now echo-devices-export.timer
+
+# First run: take the current backend view as the fixed list, once.
+if [[ ! -f "$DEST/geraete.json" ]]; then
+  "$RUNTIME/.venv/bin/python" "$DEST/geraete_seed.py" \
+    || echo "Could not seed geraete.json; open the page and adopt devices manually" >&2
+  "$RUNTIME/.venv/bin/python" "$DEST/devices_export.py" >/dev/null 2>&1 || true
+fi
   systemctl --user is-active --quiet geraeteverwaltung.service
   curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:$PANEL_PORT/"
 fi

@@ -153,6 +153,10 @@ Ein lokaler Probeaufruf braucht ebenfalls eine erlaubte Quell-IP; eine absichtli
 
 ### 4a. Gerätezuordnung ohne Echo testen
 
+Die Geräteverwaltung führt **eine Liste**; sie ist die einzige Quelle und wird
+nicht mit dem Backend abgeglichen (siehe
+[Geräteliste](smarthome-webui.md#2-die-geräteliste-ist-die-einzige-quelle)).
+
 Jetzt [Geräteverwaltung](smarthome-webui.md) Abschnitte 3–5 **bis einschließlich
 E** ausführen. Echo-ID und Gruppen dürfen warten. Installer nur einmal ausführen;
 bei vorhandenem Dienst Pfade von Relay und Panel vergleichen. Der Satz-Test muss

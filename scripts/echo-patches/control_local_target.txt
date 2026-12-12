@@ -1,0 +1,11 @@
+    import deviceindex
+    cap = LOCAL_CAP_FOR.get(action) or ("setpoint" if action == "temperature" else None)
+    if cap:
+        dp = deviceindex.target(device_name, cap)
+        if dp:
+            if action == "temperature":
+                return (dp, value) if value is not None else None
+            if action == "toggle":
+                current = _read_value(dp)
+                return None if current is None else (dp, not bool(current))
+            return dp, True if action == "on" else False if action == "off" else value

@@ -1,0 +1,4 @@
+    import deviceindex
+    shared = deviceindex.target(name, cap)
+    if shared:
+        return shared

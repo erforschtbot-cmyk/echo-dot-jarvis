@@ -1,0 +1,62 @@
+def local_devices():
+    """EINE Geräteliste für den Resolver - alle Geräte gleich behandelt.
+
+    Quelle ist die Geräteverwaltung (devices.json). Fehlt sie, bleibt der
+    bisherige Weg aus localmap und Katalog der Rückfall.
+    """
+    import deviceindex
+    index = deviceindex.load()
+    if index:
+        out = []
+        for entry in index["by_name"].values():
+            writable = sorted({_CAP_TO_RESOLVER[c] for c in entry["caps"]
+                               if c in _CAP_TO_RESOLVER})
+            if not writable:
+                continue
+            out.append({"id": entry["id"] or entry["name"], "name": entry["name"],
+                        "writable": writable, "room": entry.get("room")})
+        if out:
+            return out
+    return _devices_from_sources()
+
+
+def _devices_from_sources():
+    """Rückfall: bisheriger Weg aus localmap und Alexa-Katalog.
+
+    Früher gab es zwei Stufen: erst die localmap (nur Geräte mit lokalem
+    Ziel), dann der Alexa-Katalog. Das war eine Sonderregel nach Herkunft und
+    hat Cloud-Geräte benachteiligt - gemessen am 2026-11-04:
+      "monitor an" / "monitorlicht aus" / "mach den computer aus" /
+      "garten steckdose an" fanden in der localmap nichts und fielen durch,
+      obwohl sie im Katalog stehen.
+
+    Jetzt ist es eine Liste: zuerst die localmap-Einträge (sie führen den
+    genaueren Datenpunkt), danach alle Katalog-Geräte, deren Name noch fehlt.
+    Ob ein Ziel unter zigbee., alexa2. oder sonst wo liegt, spielt keine Rolle.
+    """
+    out = []
+    namen = set()
+    for dev in localmap.load()["devices"]:
+        writable = sorted({_CAP_TO_RESOLVER[c] for c in dev["caps"] if c in _CAP_TO_RESOLVER})
+        if not writable:
+            continue
+        name = dev["name"]
+        if not name or name.casefold() in namen:
+            continue
+        namen.add(name.casefold())
+        out.append({"id": name, "name": name, "writable": writable,
+                    "room": dev.get("room")})
+    for dev in catalog.load().get("devices") or []:
+        name = dev.get("name") or ""
+        if not name or name.casefold() in namen:
+            continue
+        writable = [c for c in (dev.get("writable") or []) if c]
+        if not writable:
+            continue
+        namen.add(name.casefold())
+        out.append({"id": dev.get("id"), "name": name, "writable": writable,
+                    "room": dev.get("room")})
+    return out
+
+
+_VOCAB = None

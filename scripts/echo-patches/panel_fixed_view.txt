@@ -1,0 +1,43 @@
+def fixed_view(devices):
+    """Serve the fixed list from geraete.json; discovery only fills the details.
+
+    Without that file the previous live view is returned unchanged.
+    """
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "geraete.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            master = json.load(handle)
+    except (OSError, ValueError):
+        return devices, None
+    entries = master.get("devices") if isinstance(master, dict) else None
+    if not isinstance(entries, list) or not entries:
+        return devices, None
+    try:
+        weg = set(overrides.deleted_ids())
+    except Exception:
+        weg = set()
+    by_id = {str(d.get("id")): d for d in devices if d.get("id")}
+    by_name = {(d.get("name") or "").casefold(): d for d in devices}
+    out = []
+    for entry in entries:
+        ident = str(entry.get("id") or entry.get("name"))
+        if ident in weg or (entry.get("name") or "") in weg:
+            continue
+        seen = by_id.get(str(entry.get("id"))) or by_name.get((entry.get("name") or "").casefold())
+        if seen:
+            item = dict(seen)
+        else:
+            caps = entry.get("caps") or {}
+            first = next(iter(caps.values()), None)
+            item = {"id": entry.get("id"), "name": entry.get("name"),
+                    "room": entry.get("room"), "caps": sorted(caps),
+                    "writable": [], "units": {}, "deleted": False,
+                    "broken": entry.get("broken") or [], "missing": True,
+                    "target": first, "autoTarget": first}
+        item["capTargets"] = dict(entry.get("caps") or {})
+        item["autoCaps"] = dict(item["capTargets"])
+        item["name"] = entry.get("name") or item.get("name")
+        item["room"] = entry.get("room", item.get("room"))
+        item["target"] = next(iter(item["capTargets"].values()), item.get("target"))
+        out.append(item)
+    return out, master

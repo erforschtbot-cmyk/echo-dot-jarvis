@@ -1,0 +1,6 @@
+    import deviceindex
+    index = deviceindex.load()
+    if index:
+        namen = [e["name"] for e in index["by_name"].values()]
+        caps = {e["name"]: dict(e["caps"]) for e in index["by_name"].values()}
+        return namen, caps

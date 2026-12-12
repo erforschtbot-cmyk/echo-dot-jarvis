@@ -1,0 +1,49 @@
+def switch_question(text):
+    """Answer "is X on?" by resolving the same command a switch would run.
+
+    The probe uses handle(dry_run=True): same matcher, same HassIL stage, same
+    target choice as a real command - and execute() returns before write_state.
+    """
+    phrase = localmap.normalize(text)
+    phrase = re.sub(r'^(?:sag mir bitte |sag mir |bitte |kannst du mir sagen )', '', phrase)
+    states = r'(?:an oder aus|aus oder an|eingeschaltet|ausgeschaltet|angeschaltet|angemacht|ausgemacht|aktiv|inaktiv|an|aus)'
+    m = re.fullmatch(r'(?:ist|sind) (.+?) (?:gerade |noch |jetzt |momentan |aktuell )*(' + states + r')(?: bitte)?', phrase)
+    if not m:
+        m = re.fullmatch(r'(?:wie ist (?:der )?(?:schaltzustand|status) (?:von |vom |der |des )?|status (?:von |vom )?|brennt |leuchtet )(.+?)(?: noch| gerade)?', phrase)
+    if not m:
+        return None
+    name = m[1].strip()
+
+    def answer(sentence, **extra):
+        return dict(ok=True, query=True, answer=sentence, **extra)
+
+    # Never write: handle() stops at the dry-run result, which carries the target.
+    probe = handle(f"schalte {name} aus", dry_run=True) or {}
+    targets = probe.get("datapoints")
+    if isinstance(targets, (list, tuple)):
+        targets = [t for t in targets if t]
+        if len(targets) > 1:
+            return answer("Das sind mehrere Geräte. Bitte nenne eines davon genau.")
+        dp = targets[0] if targets else None
+    else:
+        dp = probe.get("datapoint")
+    dev = probe.get("device") or name
+    if not dp:
+        reason = str(probe.get("reason") or "")
+        if reason in ("kein-geraet", "kein-lokales-ziel", "faehigkeit-fehlt"):
+            return answer(f"Für {name} finde ich keinen Schaltzustand. Wie heißt das Gerät genau?")
+        return answer(f"{name}: Den aktuellen Zustand kann ich nicht zuverlässig auslesen.")
+
+    state = _get_state(dp) or {}
+    meta = state.get("common") or {}
+    value = state.get("val")
+    if (meta.get("read") is not True or meta.get("type") != "boolean"
+            or meta.get("role") == "button" or type(value) not in (int, bool)
+            or value not in (0, 1) or state.get("q")):
+        return answer(f"{dev}: Den aktuellen Zustand kann ich nicht zuverlässig auslesen.",
+                      device=dev, datapoint=dp)
+    word = "an" if value else "aus"
+    if state.get("ack") is not True or is_available(dp) is False:
+        return answer(f"{dev}: Letzter Schaltwert: {word}. Der aktuelle Zustand ist nicht bestätigt.",
+                      device=dev, datapoint=dp)
+    return answer(f"{dev} ist {word}.", device=dev, datapoint=dp, value=bool(value))
