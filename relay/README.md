@@ -5,7 +5,7 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 ## Aufgabe
 
 * nimmt OpenAI-kompatible `POST /v1/chat/completions` vom Dot an
-* prüft Client-IP und Geräte-Token
+* ermittelt die Assistenten-ID anhand eines individuellen Geräte-Tokens
 * prüft zuerst Wecker, dann Erinnerungen und gibt übrige Sätze an den lokalen Resolver `alexa-direct/smarthome_cli.py`
   (Fast-Path, kein LLM; tatsächlicher Geräteweg hängt vom Resolver ab) und spricht dessen Bestätigung
 * schickt alles andere als Agent-Turn an das Gateway (`openclaw/voice`)
@@ -19,20 +19,28 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 {
   "bind": "192.168.1.10",
   "port": 18791,
-  "allowed_ips": ["192.168.1.50", "192.168.1.51"],
-  "devices": {
-    "192.168.1.50": "echo-dot-1",
-    "192.168.1.51": "echo-show-1"
-  },
-  "device_token": "<zufallstoken>"
+  "device_tokens": {
+    "echo-dot-1": "<eigener-zufallsschluessel-dot>",
+    "echo-show-1": "<anderer-zufallsschluessel-show>"
+  }
 }
 ```
 
-Für die feste Raumzuordnung per Echo-IP `devices` konfigurieren. Es ordnet einer festen Echo-IP eine stabile
-Assistenten-ID zu. Der Relay reicht sie als `OPENCLAW_VOICE_DEVICE_ID` an den
-lokalen Resolver weiter; dadurch funktionieren raumlose Gruppenbefehle aus der
-[Geräteverwaltung](../docs/smarthome-webui.md). IP und ID müssen zur
-`room-map.json` passen.
+Jede stabile Assistenten-ID in `device_tokens` bekommt ein eigenes Geheimnis aus
+`secrets.token_urlsafe(32)` (43 URL-sichere Zeichen). Nur die tatsächlich vorhandenen
+Geräte eintragen. Platzhalter, doppelte oder zu kurze Schlüssel sperren die Anmeldung.
+IDs wie `echo-dot-1` unverändert in `room-map.json` und der [Geräteverwaltung](../docs/smarthome-webui.md)
+verwenden. Der Relay übergibt die erkannte ID als `OPENCLAW_VOICE_DEVICE_ID`.
+Eine neue Echo-IP ändert weder die Anmeldung noch die Gruppenzuordnung. Die Adresse
+des Relay-Hosts sowie separate Verbindungen **zum** Show (z. B. Display) bleiben relevant.
+
+**Bestehende Installation:** Private Konfiguration sichern. Bisherige Assistenten-IDs
+beibehalten. In einem kurzen Wartungsfenster pro Echo einen neuen Schlüssel erzeugen,
+nur auf diesem Gerät im Feld `key` eintragen und unter seiner ID in `device_tokens`
+hinterlegen. Alte Felder `allowed_ips`, `devices` und `device_token` entfernen; kein
+Rückfall auf das gemeinsame Token. Relay-Code und Konfiguration zusammen umstellen,
+Dienst neu starten. Pro Echo mit einer Statusfrage prüfen; alter Schlüssel muss 401 liefern.
+Bei Verlust nur den betroffenen Schlüssel ersetzen. Keine Schlüssel in Chat, Git oder Logs.
 
 Das Gateway-Token wird **nicht** hier eingetragen: `server.py` liest es zur Laufzeit aus
 `~/.openclaw/openclaw.json` (inklusive Secret-Store-Verweis) und spricht das Gateway über
@@ -58,7 +66,7 @@ systemctl --user enable --now echo-dot-jarvis-proxy.service
 * Der Relay verwendet upstream eine Operator-Berechtigung. Das eigene Geräte-Token
   reduziert nicht automatisch die Gateway-Rechte des Sprachagenten: dessen Tools
   und Berechtigungen bewusst begrenzen, keine unbeaufsichtigten sensiblen Aktionen.
-* `device_token` ist ein eigenes Geheimnis, nicht das Gateway-Token.
+* Jeder Wert in `device_tokens` ist ein eigenes Geheimnis, nicht das Gateway-Token.
 * Der Fast-Path schaltet nur, was der Resolver eindeutig auflöst; eindeutige Auflösungsfehler gehen an den Agenten.
 * Logs enthalten Status und Dauer, keine Sprachinhalte.
 
@@ -75,7 +83,7 @@ Das Relay beantwortet einfache Wecker-Sätze vor dem Agenten:
 Das Gerät führt `set_alarm` aus und meldet das Ergebnis zurück. Die
 1–3/12-Uhr-Rückfrage ist nötig, weil die Geräte-Zeitauflösung eine nackte „2“
 sonst als 14:00 deutet. Bei fehlender Uhrzeit oder nicht erkanntem Satz bleibt
-der normale Modellweg. Die Rückfrage gilt pro aufrufender Client-IP; ein
+der normale Modellweg. Die Rückfrage gilt pro authentifizierter Assistenten-ID; ein
 Follow-up wie „nachts“ wird nur kurz danach als Antwort verstanden.
 
 ## Latenzmessung
@@ -117,9 +125,9 @@ import json, pathlib, secrets
 p = pathlib.Path.home()/'.config/echo-dot-jarvis/proxy.json'
 p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
 cfg = {'bind':'192.168.1.10', 'port':18791,
-       'allowed_ips':['192.168.1.50','192.168.1.51'],
-       'device_token':secrets.token_urlsafe(32)}
-# Beispiel-IPs VOR dem Start an die eigenen Host-/Dot-/Show-Adressen anpassen.
+       'device_tokens':{name: secrets.token_urlsafe(32)
+                        for name in ('echo-dot-1', 'echo-show-1')}}
+# Host-IP und Geräte-IDs anpassen. Nicht vorhandene Geräte weglassen.
 with p.open('x') as f:  # stoppt statt bestehende Konfiguration zu überschreiben
     p.chmod(0o600)
     json.dump(cfg, f, indent=2)
@@ -190,12 +198,8 @@ Sprachantwort allein reicht nicht. Bei fehlendem Werkzeug keine Ersatzschaltung.
 
 ### Mehrere Geräte: bekannte Grenzen
 
-Die IP-Allowlist kann Dot **und** Show enthalten. In dieser einfachen Version teilen
-sie aber **ein Geräte-Token und eine feste Gateway-User-ID** (`techo5-household`).
-Das ist weder separate Authentifizierung noch getrennte Gesprächsspeicherung je Gerät.
-Für getrennte Nutzer/Geräte müsste der Relay entsprechend erweitert werden.
-Eine früher im Beispiel hart codierte reale Seriennummer wurde entfernt; diese
-Repo-Korrektur ist **nicht** automatisch auf einen laufenden Dienst ausgerollt.
+Dot und Show melden sich getrennt an, teilen aber die Gateway-User-ID
+`techo5-household`. Das ist keine getrennte Gesprächsspeicherung je Gerät.
 
 Der Semaphore schützt nur den Agent-Pfad; der Resolver läuft davor. Ein zweiter
 Agent-Turn bekommt **429** statt einer Warteschlange. **Belegter Effekt bei zwei
@@ -212,7 +216,7 @@ bereits ausgeführt sein. Zustand prüfen, um Doppelschaltungen zu vermeiden.
 ### Abnahme
 
 - Erreichbarkeit/Firewall nur im vertrauenswürdigen LAN; kein Portforwarding.
-- Von nicht erlaubter IP → 403; mit erlaubter IP und falschem Token → 401.
+- Fehlendes oder falsches Token → 401, auch von einer bekannten IP. Nach DHCP-Wechsel mit gültigem Token dieselbe ID prüfen.
 - Gültige Anfrage über das Gerät → hörbare Antwort; Status/Dauer im Relay prüfen.
 - `GET /v1/models` ist **nicht** implementiert; dessen 501 ist kein Beweis für
   einen defekten `POST /v1/chat/completions`-Pfad.

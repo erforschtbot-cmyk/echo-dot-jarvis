@@ -19,10 +19,9 @@ Beispiel – nur selbst gewählte IDs, keine Secrets:
 
 ```json
 {
-  "allowed_ips": ["192.168.1.50", "192.168.1.51"],
-  "devices": {
-    "192.168.1.50": "echo-dot-1",
-    "192.168.1.51": "echo-show-1"
+  "device_tokens": {
+    "echo-dot-1": "<eigener-zufallsschluessel-dot>",
+    "echo-show-1": "<anderer-zufallsschluessel-show>"
   }
 }
 ```

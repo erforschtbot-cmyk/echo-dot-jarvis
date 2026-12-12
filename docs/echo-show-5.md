@@ -302,9 +302,9 @@ Cookies/CSRF-Tokens in ein Repo kopieren. Der Browserweg ist für Nachbauten ein
 | Key | eigenes **Relay-Geräte-Token**, niemals Gateway-Owner-Token |
 | Prompt | kurz, Deutsch, Aktionen nur nach bestätigtem Werkzeugergebnis melden |
 
-Der bestehende Relay braucht die **Show-IP zusätzlich** in `allowed_ips`, nicht
-anstelle der Dot-IP. Private Konfiguration sichern, gezielt ergänzen, dann nur
-den Relay-Dienst neu starten. Vorher bestehende IPs/Token erhalten. Siehe
+Für den Show eine eigene ID und einen eigenen Schlüssel in `device_tokens` ergänzen.
+Den Dot-Schlüssel nicht übernehmen. Für Display-Zugriffe vom Host zum Show weiterhin
+eine stabile Zieladresse verwenden. Siehe
 [Relay-Neueinrichtung und Grenzen](../relay/README.md).
 
 Nach Speichern Formular neu laden und nicht-geheime Werte gegenlesen. HTTP 200
@@ -439,7 +439,7 @@ Schaltbefehl können daher **beide** Geräte dieselbe Aktion ausführen, bevor e
 - Echtes `nearest`: auf **beiden** Geräten dasselbe Hauswort setzen (exakt gleiche
   Schreibweise), dann Claims signieren/vergleichen; Logs zeigen
   `nearest device: answering` / `another heard it better`.
-- Getrennte Relays/Geräte-Tokens und eigene User-IDs: Codeänderung, nicht nur Setting.
+- Getrennte Geräte-Tokens sind vorgesehen; eigene Gateway-User-IDs erfordern eine Codeänderung.
 
 Im vorhandenen Aufbau nichts ungefragt umstellen. Diese Dokumentation veröffentlicht
 weder Hauswort noch unbestätigte Peer-Konfiguration.
@@ -451,7 +451,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [ ] TECHO5 bootet, Release stimmt; nach Wartezeit Slotstatus `good` gelesen.
 - [ ] WLAN/IP/Name/Raum/Zeitzone korrekt, keine HA-Abhängigkeit eingerichtet.
 - [ ] STT und TTS separat mit Testaudio/-text geprüft ([Tests](host-services.md)).
-- [ ] Relay akzeptiert Show-IP und Geräte-Token, lehnt ungültige Anfragen ab.
+- [ ] Relay akzeptiert das eigene Show-Token, lehnt ungültige Anfragen ab.
 - [ ] Wakeword löst aus; eine harmlose Frage wird erkannt und hörbar beantwortet.
 - [ ] Im Geräte-/Relay-Log STT → Relay/Agent → TTS zugeordnet.
 - [ ] Smart-Home-Test nur an freigegebenem Gerät; Wirkung real prüfen und Vorzustand herstellen.
@@ -488,7 +488,7 @@ Nearest-Logbeleg liegen dieser Anleitung **nicht** als Nachweis vor.
 | unbekannter LK / falscher Kernel | stoppen, Kit/Lineage-Pin prüfen; keine erzwungenen Writes |
 | Setup 403 | dieselbe Browser-Sitzung erneut am Gerät freigeben |
 | STT/TTS nicht erreichbar | Host-IP, Port, Dienst und LAN-Firewall prüfen; keine Portfreigabe ins Internet |
-| Relay 401 / 403 | Geräte-Token / IP-Allowlist prüfen, ohne Secrets auszugeben |
+| Relay 401 | Individuelles Geräte-Token und eindeutige Zuordnung prüfen, ohne Secrets auszugeben |
 | Relay 429 | anderer Agent-Turn aktiv; kein automatischer Beweis für Nearest |
 | SSH eingeschaltet, kein Login | autorisierten Public Key prüfen; Schalter allein genügt nicht |
 | Sprache steht sofort am Display | externer STT kann schnell sein; kein Beweis für On-device-STT |

@@ -137,18 +137,13 @@ Ein offener Port reicht nicht. Keine Aufnahme dauerhaft oder öffentlich speiche
 ## 4. Relay auf dem Host einrichten
 
 Lies [Relay](../relay/README.md). Private `proxy.json` mit eigener Host-IP,
-Echo-IP-Allowlist und neuem Geräte-Token anlegen; Rechte **0600**.
+`device_tokens` mit je einem eigenen Zufallsschlüssel pro stabiler Echo-ID anlegen; Rechte **0600**.
 Unit-Pfad an den tatsächlichen Checkout anpassen; Port **18791** nur im privaten
 Netz erlauben. Gateway-Owner-Token bleibt auf dem Host.
 
-Echo-IP unbekannt? `allowed_ips` zunächst als leere Liste setzen (alles gesperrt).
-Keine Beispiel-IP freigeben. Der 401-Test folgt mit erlaubter Quelle in Schritt 6.
-
 Der Resolver muss ab 4a erreichbar sein. Bei unklarem Ausführungsstatus stoppt der Relay statt erneut zu schalten.
-Ein lokaler Probeaufruf braucht ebenfalls eine erlaubte Quell-IP; eine absichtliche
-403 nicht durch Entfernen der IP-Prüfung beheben.
 
-**Prüfpunkt:** Dienst startet; unerlaubte IP wird abgewiesen.
+**Prüfpunkt:** Dienst startet; POST ohne oder mit falschem Schlüssel liefert 401.
 `GET /v1/models` wird vom Relay nicht unterstützt. Positiver Ende-zu-Ende-Test in Schritt 6.
 
 ### 4a. Gerätezuordnung ohne Echo testen
@@ -196,10 +191,8 @@ wurden gelesen. Bei Testslot die vorgesehene Gesundheitsfrist abwarten. Backup p
 
 ## 6. Sprache verbinden und den Sprachweg abnehmen
 
-Nach WLAN-Beitritt die tatsächliche IP dem Echo zuordnen, möglichst im Router
-reservieren und die Allowlist in `proxy.json` gezielt ergänzen. Von erlaubter IP
-muss ein POST an den Chat-Endpunkt mit falschem Token 401 liefern, von fremder
-IP 403. Keine fremden Clients dafür freischalten.
+Nach WLAN-Beitritt die aktuelle Echo-IP für das Setup ermitteln. Die Anmeldung am Relay
+hängt vom individuellen Schlüssel ab, nicht von der Echo-IP.
 
 Setup-Seite am Gerät öffnen, Browser physisch freigeben. Eintragen:
 
@@ -235,7 +228,7 @@ Gerätetreiber oder die Authentifizierung einer fremden API.
 2. ioBroker-Adresse, Katalog, Sprechnamen, Räume und Datenpunktziele prüfen.
 3. Geräteeigenschaften verifizieren: Ein/Aus, Helligkeit, Farbe, Soll-/Isttemperatur.
    Datentyp, Wertebereich und Schreibbarkeit müssen zum jeweiligen Adapter passen.
-4. Für raumlose Befehle stabile Echo-ID in `proxy.json.devices` und Raum-/Gruppenmap
+4. Für raumlose Befehle stabile Echo-ID in `proxy.json.device_tokens` und Raum-/Gruppenmap
    eintragen. Das ist keine Mikrofon-Abstimmung.
 5. Erst Dry-Run, dann genau ein freigegebener physischer Test; Vorzustand wiederherstellen.
 
@@ -322,7 +315,7 @@ bestanden sind.** Ein früherer Projektbericht ist kein Nachweis für eine neue 
       auf Port 8088 erreichbar; Namen, Räume, Gruppen und alle vorhandenen Fähigkeiten zugeordnet.
 - [ ] Gateway und Agent `voice` antworten; STT und TTS separat getestet; Relay erreichbar.
       Vor dem Flashen löst der Dry-Run einen Satz zum richtigen Ziel auf, ohne zu schalten.
-- [ ] WLAN, erlaubte Client-IP, Wakeword, deutscher Sprachdialog, hörbare Antwort und Nachhören geprüft.
+- [ ] WLAN, individueller Geräte-Schlüssel, Wakeword, deutscher Sprachdialog, hörbare Antwort und Nachhören geprüft.
 - [ ] Eindeutigen lokalen Befehl ohne Modell ausführen. Ausgangszustand erfassen, mit Freigabe
       schalten, reale Wirkung und Rückmeldung prüfen, Ausgangszustand wiederherstellen und prüfen.
       Pro Fähigkeit wiederholen: Ein/Aus, Dimmen, Farbe, Sollwert; Sensoren nur auslesen.

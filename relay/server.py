@@ -1,4 +1,4 @@
-"""One-device TECHO5 chat relay. Gateway owner token never leaves this host.
+"""Per-device TECHO5 chat relay. Gateway owner token never leaves this host.
 
 Fast path: the same local smart-home resolver the XiaoZhi devices use
 (`alexa-direct/smarthome_cli.py`). It writes device datapoints directly, with no
@@ -244,7 +244,7 @@ def local_smarthome(text, assistant=None):
     env = dict(os.environ)
     env['PYTHONPATH'] = SMARTHOME_DIR
     # Optional stable assistant id for room/group commands such as "Licht an".
-    # The id is configured per client IP in proxy.json; no network address is
+    # The id is configured by token in proxy.json; no network address is
     # exposed to the resolver as an identity by accident.
     if assistant:
         env['OPENCLAW_VOICE_DEVICE_ID'] = assistant
@@ -270,6 +270,24 @@ def local_smarthome(text, assistant=None):
         if spoken:
             return spoken, result
     return None, result
+
+
+def identify_device(cfg, authorization):
+    """Only a unique per-device bearer token establishes the assistant ID."""
+    tokens = cfg.get('device_tokens')
+    if not isinstance(tokens, dict) or not authorization.isascii():
+        return None
+    seen = set()
+    matched = None
+    for device, token in tokens.items():
+        if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}', device)
+                or not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_-]{43,128}', token)
+                or token in seen):
+            return None
+        seen.add(token)
+        if hmac.compare_digest(authorization, 'Bearer ' + token):
+            matched = device
+    return matched
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -299,10 +317,9 @@ class Handler(BaseHTTPRequestHandler):
         cfg = json.loads(CFG.read_text())
         if self.path != '/v1/chat/completions':
             return self.reply(404, {'error': 'not found'})
-        if self.client_address[0] not in cfg['allowed_ips']:
-            return self.reply(403, {'error': 'client not allowed'})
-        if not hmac.compare_digest(self.headers.get('Authorization', ''),
-                                   'Bearer ' + cfg['device_token']):
+        headers = self.headers.get_all('Authorization', [])
+        assistant = identify_device(cfg, headers[0]) if len(headers) == 1 else None
+        if assistant is None:
             return self.reply(401, {'error': 'unauthorized'})
         try:
             n = int(self.headers.get('Content-Length', '0'))
@@ -327,8 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                 text = m['content']
                 break
 
-        assistant = (cfg.get('devices') or {}).get(self.client_address[0])
-        alarm = local_alarm(text, self.client_address[0])
+        alarm = local_alarm(text, assistant)
         if alarm:
             kind, payload = alarm
             logging.info('local alarm %s', kind)

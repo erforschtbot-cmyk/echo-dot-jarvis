@@ -286,8 +286,8 @@ mitinstallierte `NOTICE.md` enthält die Attribution.
 ## Echos in die Seite integrieren
 
 Die Geräteverwaltung kennt nicht automatisch jede TECHO5-Seriennummer. Eine
-stabile, frei gewählte Assistenten-ID wird im Echo-Relay anhand der festen
-Client-IP gesetzt.
+stabile, frei gewählte Assistenten-ID wird im Echo-Relay anhand des individuellen
+Geräteschlüssels gesetzt.
 
 `~/.config/echo-dot-jarvis/proxy.json`:
 
@@ -295,12 +295,10 @@ Client-IP gesetzt.
 {
   "bind": "192.168.1.10",
   "port": 18791,
-  "allowed_ips": ["192.168.1.50", "192.168.1.51"],
-  "devices": {
-    "192.168.1.50": "echo-dot-1",
-    "192.168.1.51": "echo-show-1"
-  },
-  "device_token": "EIGENES-GERAETE-TOKEN"
+  "device_tokens": {
+    "echo-dot-1": "<eigener-zufallsschluessel-dot>",
+    "echo-show-1": "<anderer-zufallsschluessel-show>"
+  }
 }
 ```
 
@@ -315,7 +313,7 @@ Client-IP gesetzt.
 }
 ```
 
-- IPs durch feste Zieladressen ersetzen; DHCP-Reservierung verwenden.
+- Host-IP anpassen; für die Sprachzuordnung ist keine feste Echo-IP nötig.
 - IDs sind keine Wakewords und keine Secrets, müssen aber exakt übereinstimmen.
 - Token nie aus dem Beispiel übernehmen oder in Git committen.
 - Danach Relay neu starten und erst einen Dry-Run testen.
@@ -414,7 +412,7 @@ einrichten. Sonst steht bei Gruppen „keine Sprachgeräte gefunden“.
 6. Dann am zugeordneten Echo den freigegebenen Gruppenbefehl testen.
 
 Der Raumname allein ist keine Zuordnung. Entscheidend ist die Assistenten-ID,
-die der Relay aus der Client-IP übergibt. Gruppen nicht unnötig überlappen lassen;
+die der Relay aus dem Geräte-Token übergibt. Gruppen nicht unnötig überlappen lassen;
 ein einzelner Befehl darf nicht ungewollt mehrere Aktoren schalten.
 
 ## 7. Neue Geräte und neue Fähigkeiten nachladen

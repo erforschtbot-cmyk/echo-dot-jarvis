@@ -331,7 +331,7 @@ Der Relay (`relay/server.py`):
 
 * lauscht auf einem privaten Interface, z. B. `192.168.1.10:18791`
 * akzeptiert **nur** `POST /v1/chat/completions`
-* prüft Client-IP **und** ein eigenes Geräte-Token
+* erkennt jedes Echo an seinem eigenen Geräte-Token, unabhängig von dessen IP
 * holt das Gateway-Token serverseitig aus der OpenClaw-Konfiguration
 * setzt Modell und Session fest (`openclaw/voice`, `user=techo5-household`)
 * **Fast-Path:** nach Wecker- und Erinnerungsprüfung gehen übrige Sätze an den lokalen Resolver `alexa-direct/smarthome_cli.py`
@@ -351,12 +351,14 @@ Der Relay (`relay/server.py`):
 {
   "bind": "192.168.1.10",
   "port": 18791,
-  "allowed_ips": ["192.168.1.50"],
-  "device_token": "<langes-zufallstoken>"
+  "device_tokens": {
+    "echo-dot-1": "<eigener-zufallsschluessel-dot>",
+    "echo-show-1": "<anderer-zufallsschluessel-show>"
+  }
 }
 ```
 
-`allowed_ips` ist die Dot-IP. Bei DHCP: Adresse im Router festnageln oder hier nachziehen.
+Pro Echo einen eigenen Schlüssel [sicher erzeugen](relay/README.md), ungenutzte IDs weglassen. Nur die Host-Adresse muss für die Echos erreichbar bleiben.
 
 ### 8.2 Starten
 
