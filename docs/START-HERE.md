@@ -31,6 +31,18 @@ fertiger Direktadapter für jedes System. Details in Schritt 7.
 Das prüft nur den Sprachweg. Fertig ist der Hauptaufbau erst nach dem erfolgreichen
 Smart-Home-Test. Show-Bilder und weitere Ausbauten kommen danach optional dazu.
 
+## Wer macht was?
+
+- **Echo:** Mikrofon und Lautsprecher. TECHO5 ist die alternative Gerätesoftware.
+  Flashen ersetzt Software auf dem Echo, nicht auf Lampe oder Host.
+- **Host:** dauerhaft laufender Rechner. STT macht aus Sprache Text, TTS aus Text Ton.
+  Das Relay prüft die Anfrage: Wecker → Erinnerung → lokaler Gerätebefehl →
+  sonst OpenClaw-Gateway mit dem Agenten `voice`. Sobald ein Schritt antwortet,
+  endet die Suche. Nicht jeder Satz braucht ein KI-Modell.
+- **Quellsystem:** kennt die Hardware über einen Treiber (Adapter). Ein Datenpunkt
+  ist ein adressierbarer Wert wie „Lampe eingeschaltet“. Der Resolver übersetzt
+  den Satz in eine Aktion. Die Webseite verwaltet die Zuordnung, nicht das Funknetz.
+
 ## 1. Bestand und Kompatibilität prüfen (noch nichts verändern)
 
 - Dokumentierter Hardwareweg: **Dot 2 / BISCUIT** oder **Show 5 Gen 1 / CHECKERS**.
@@ -45,7 +57,15 @@ Smart-Home-Test. Show-Bilder und weitere Ausbauten kommen danach optional dazu.
   `127.0.0.1` ist stets der jeweilige Rechner, keine Adresse für den Echo zum Host.
 
 **Prüfpunkt:** Modell und Zielgerät eindeutig; keine Port-/Dienstkollisionen;
-IPs und Zuständigkeiten bekannt. Sonst stoppen und die fehlende Angabe klären.
+Host-IP und Zuständigkeiten bekannt (Echo-IP darf bis zum WLAN-Beitritt fehlen). Sonst stoppen und die fehlende Angabe klären.
+
+### 1a. Ein Testgerät auswählen
+
+Frage nach Modell, bisheriger App/Zentrale, gewünschter Funktion und Rückmeldung.
+Beginne mit dem [ersten Gerät](smarthome-webui.md#vom-leeren-system-zur-ersten-lampe)
+bis einschließlich Punkt 4. Bei fehlendem Steuerweg nicht auf Verdacht flashen.
+Nur bei ausdrücklich gewünschtem Sprachbetrieb ohne Geräte Schritt 1a, 4a und
+7 zurückstellen und das Smart-Home-Ziel als offen melden.
 
 ## 2. OpenClaw-Anbindung vorbereiten
 
@@ -68,6 +88,30 @@ der installierten Version ändern, nur mit den erforderlichen Berechtigungen.
 **Prüfpunkt:** Eine harmlose authentifizierte Chat-Anfrage liefert Antworttext
 vom vorgesehenen Agenten. Token dabei weder ausgeben noch in Shell-History schreiben.
 
+Beispiel aus dem Projektstamm nach Prüfung des Relay-Codes, als Dienstnutzer
+(erzeugt eine Modellanfrage; keine echten Gerätedaten übermitteln):
+
+```bash
+PYTHONPATH=relay python3 - <<'PY'
+import json, urllib.request
+from server import gateway_auth
+token, context = gateway_auth()
+body = {"model":"openclaw/voice","stream":False,
+        "messages":[{"role":"user","content":"Antworte nur mit OK, ohne Werkzeuge."}]}
+request = urllib.request.Request("https://127.0.0.1:18789/v1/chat/completions",
+    data=json.dumps(body).encode(), headers={"Content-Type":"application/json",
+    "Authorization":"Bearer "+token})
+with urllib.request.urlopen(request, context=context, timeout=110) as response:
+    answer = json.load(response)["choices"][0]["message"]["content"]
+if not isinstance(answer, str) or answer.strip().upper() != "OK":
+    raise SystemExit("Unerwartete Antwort; Agent und Routing prüfen")
+print("Chat-Test OK")
+PY
+```
+
+Routing zum Agenten zusätzlich im Gateway prüfen. TLS-Fehler → Zertifikat und
+Adresse, 401/403 → Zugang und Rechte, 404 → Endpunkt und Port prüfen.
+
 ## 3. Sprache auf dem Host einrichten und einzeln testen
 
 Lies [Host-Dienste, Abschnitt 5](host-services.md#5-tatsächlicher-neuaufbau-nicht-nur-beispiel-units).
@@ -89,14 +133,32 @@ Echo-IP-Allowlist und neuem Geräte-Token anlegen; Rechte **0600**.
 Unit-Pfad an den tatsächlichen Checkout anpassen; Port **18791** nur im privaten
 Netz erlauben. Gateway-Owner-Token bleibt auf dem Host.
 
+Echo-IP unbekannt? `allowed_ips` zunächst als leere Liste setzen (alles gesperrt).
+Keine Beispiel-IP freigeben. Der 401-Test folgt mit erlaubter Quelle in Schritt 6.
+
 Ohne Smart Home ist ein fehlender Resolver normal: freie Fragen gehen an OpenClaw.
 Ein lokaler Probeaufruf braucht ebenfalls eine erlaubte Quell-IP; eine absichtliche
 403 nicht durch Entfernen der IP-Prüfung beheben.
 
-**Prüfpunkt:** Dienst startet; falsches Token/unerlaubte IP werden abgewiesen.
+**Prüfpunkt:** Dienst startet; unerlaubte IP wird abgewiesen.
 `GET /v1/models` wird vom Relay nicht unterstützt. Positiver Ende-zu-Ende-Test in Schritt 6.
 
+### 4a. Gerätezuordnung ohne Echo testen
+
+Jetzt [Geräteverwaltung](smarthome-webui.md) Abschnitte 3–5 **bis einschließlich
+E** ausführen. Echo-ID und Gruppen dürfen warten. Installer nur einmal ausführen;
+bei vorhandenem Dienst Pfade von Relay und Panel vergleichen. Der Satz-Test muss
+genau das gewählte Gerät, den richtigen Zielwert und die richtige ID zeigen.
+Keine echte Anfrage über das Relay als Trockenlauf verwenden.
+Bei falscher Zuordnung hier korrigieren, nicht die Firmware wechseln.
+
 ## 5. Genau einen Geräteweg ausführen
+
+Vor jedem Schreibzugriff Modell, Zustand und Dateien prüfen, Datenverlust
+und Rückweg besprechen, verfügbare Daten vorher sichern. Eine erst nach Unlock
+mögliche Sicherung schützt nicht vor dem Unlock. Bei vorhandenem TWRP nicht
+erneut entsperren; Kompatibilität und Sicherung prüfen. Bei unbekanntem Zustand
+stoppen. Bei installiertem TECHO5 direkt zum Prüfpunkt.
 
 ### A – Echo Dot 2
 
@@ -122,6 +184,11 @@ wurden gelesen. Bei Testslot die vorgesehene Gesundheitsfrist abwarten. Backup p
 
 ## 6. Sprache verbinden und den Sprachweg abnehmen
 
+Nach WLAN-Beitritt die tatsächliche IP dem Echo zuordnen, möglichst im Router
+reservieren und die Allowlist in `proxy.json` gezielt ergänzen. Von erlaubter IP
+muss ein POST an den Chat-Endpunkt mit falschem Token 401 liefern, von fremder
+IP 403. Keine fremden Clients dafür freischalten.
+
 Setup-Seite am Gerät öffnen, Browser physisch freigeben. Eintragen:
 
 - direkter Sprachmodus; STT `<HOST-IP>:10302`, TTS `<HOST-IP>:10201`;
@@ -140,7 +207,7 @@ Smart-Home-Steuerung ist damit noch nicht fertig.
 
 ## 7. Hauptaufgabe: Geräte integrieren und per Sprache steuern
 
-Lies [Geräteintegration und Webseite :8088](smarthome-webui.md) vollständig.
+Setze [Geräteintegration und Webseite :8088](smarthome-webui.md) ab Abschnitt 5 F fort.
 Die Webseite verwaltet herstellerunabhängig Geräte und deren Datenpunkte.
 Der mitgelieferte Backend-Weg liest/schreibt diese über ioBroker Simple API.
 Für Home Assistant oder andere Quellen gibt es zwei Wege: deren Zustände/Aktionen
@@ -152,7 +219,7 @@ Die physische Geräteanbindung geschieht im Quellsystem; die Webseite ergänzt
 Sprechname, Raum, Fähigkeiten und Zielzuordnung. Sie ersetzt nicht Zigbee-Pairing,
 Gerätetreiber oder die Authentifizierung einer fremden API.
 
-1. Gepinnten Echo-only-Resolver/Panel installieren oder vorhandenen wiederverwenden.
+1. Den in 4a geprüften Resolver und das Panel weiterverwenden, nicht neu installieren.
 2. ioBroker-Adresse, Katalog, Sprechnamen, Räume und Datenpunktziele prüfen.
 3. Geräteeigenschaften verifizieren: Ein/Aus, Helligkeit, Farbe, Soll-/Isttemperatur.
    Datentyp, Wertebereich und Schreibbarkeit müssen zum jeweiligen Adapter passen.
@@ -173,7 +240,7 @@ Nur Show: [Show-Panel](show-panel.md). Dot hat keinen Bildschirm.
 2. Go-Add-on bauen, freie UID ermitteln, manuell installieren; `/health` prüfen.
 3. `.venv-panel`, Pakete und DejaVu-Schriften einrichten; Unit-Pfade/IPs anpassen.
 4. Bildzyklus/Keepalive starten; Vollbild, Text/Zurück und Rückkehr zur Uhr testen.
-5. Erst danach mit Schritt 7 den Gerätedienst, Katalog und synchronen
+5. Erst danach den Katalog aus Schritt 7 nutzen, Show-Gerätedienst und synchronen
    [Resolver-Hook](../host/show-panel/smarthome-hook.md) einrichten.
 6. Eine passende Geräteseite anzeigen, dann Bedienung pro vorhandener Fähigkeit
    einzeln und mit Freigabe testen. Grenzen in der Panel-Anleitung beachten.
@@ -220,8 +287,9 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 > OpenClaw und ein Modell laufen bereits. Lies in diesem Repository zuerst
 > docs/START-HERE.md. Ermittle mein Echo-Modell und den vorhandenen Hostzustand.
 > Arbeite die passende Reihenfolge Schritt für Schritt mit Prüfpunkt ab.
-> Prüfe zuerst den Sprachweg. Richte danach als Hauptaufgabe die Geräteverwaltung
-> auf Port 8088 und meine Gerätefähigkeiten/Datenpunkte ein. Show-Zusatzanzeigen
+> Kläre zuerst das Testgerät und die Gerätequelle. Prüfe Gateway, Sprachdienste,
+> Relay und Gerätezuordnung auf Port 8088 vor dem Flashen. Teste danach Sprache
+> und reale Gerätewirkung getrennt. Show-Zusatzanzeigen
 > nur nach meiner Auswahl. Prüfe, welche Backends direkt unterstützt sind und wo
 > eine Integration oder ein Adapter nötig ist.
 > Übernimm keine fremden Namen, Räume, IPs oder Geheimnisse. Frage vor Flashen und

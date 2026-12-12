@@ -19,8 +19,11 @@ ioBroker Simple API; ein direkter Anschluss anderer Systeme braucht einen Adapte
 
 **[Start hier: verbindliche Reihenfolge für eine KI ohne Vorwissen](docs/START-HERE.md)**
 
-Voraussetzung: OpenClaw und ein Modell laufen. Erst den Sprachweg prüfen,
-danach die zentrale Geräteverwaltung und Smart-Home-Steuerung einrichten.
+Voraussetzung: OpenClaw und ein Modell laufen. Erst Gerätequelle und Testgerät
+klären, dann Gateway, Sprache und Gerätezuordnung ohne Flashen prüfen.
+Erst danach den Echo einrichten und Sprache sowie reale Gerätewirkung abnehmen.
+Die Dot-Schrittnummern unten sind Kapitel der Hardware-Referenz, kein zweiter
+Ablauf. Bei Schritt 5 von START-HERE nur Kapitel 4–6 lesen, dann zurückkehren.
 Nur Show-Zusatzanzeigen und weitere Ausbauten sind optional. Die Startseite führt jeweils zum
 passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
 
@@ -326,7 +329,7 @@ Der Relay (`relay/server.py`):
 * prüft Client-IP **und** ein eigenes Geräte-Token
 * holt das Gateway-Token serverseitig aus der OpenClaw-Konfiguration
 * setzt Modell und Session fest (`openclaw/voice`, `user=techo5-household`)
-* **Fast-Path:** jeder Satz geht zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
+* **Fast-Path:** nach Wecker- und Erinnerungsprüfung gehen übrige Sätze an den lokalen Resolver `alexa-direct/smarthome_cli.py`
   – denselben, den die XiaoZhi-Geräte nutzen. Er schreibt die Geräte-Datenpunkte direkt
   (kein Agent; der Adapter kann einen Cloud-Weg benötigen) und liefert den gesprochenen Bestätigungstext.
   Nicht auflösbare Sätze gehen an `/v1/chat/completions`.

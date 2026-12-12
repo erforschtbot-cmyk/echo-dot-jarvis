@@ -70,6 +70,40 @@ Geräteaktion lokal ist, hängt vom Adapter ab. Für das Ziel „lokal außer KI
 Geräteprotokolle/Integrationen wählen; `alexa2` oder andere Cloud-Wege nicht als
 lokal/offline ausgeben. Ein Amazon-Konto ist für den lokalen Echo-Weg nicht nötig.
 
+## Vom leeren System zur ersten Lampe
+
+Beispiel: „Schalte Leselampe an“. Namen sind Beispiele, keine gültigen IDs.
+
+1. Modell, Funkstandard und bisherige App/Zentrale erfragen. Eine Zigbee-Lampe
+   braucht einen kompatiblen Koordinator oder eine Bridge. Ein bereits gekoppeltes
+   Gerät nicht zurücksetzen; zuerst die vorhandene Zentrale integrieren.
+2. Noch kein Quellsystem? Mit dem Betreiber den Weg aus Abschnitt 2 wählen.
+   Für den mitgelieferten Weg [ioBroker](https://www.iobroker.net/) nach der
+   Anleitung des Zielsystems installieren oder eine vorhandene Instanz nutzen.
+   In Admin unter Adapter die zur Zentrale passende Integration auswählen,
+   Instanz einrichten und nach Herstelleranleitung verbinden. Nur neue Geräte
+   nach Freigabe anlernen. Verbindung und Erscheinen unter Objekte prüfen.
+3. In Objekte den echten Schaltzustand suchen. Lampe vor Ort nach Absprache
+   umschalten, Wertwechsel beobachten und zurückstellen. Erwartet: Boolean,
+   lesbar und schreibbar, z. B. Rolle `switch.light`. Ein reiner Messwert
+   oder ein selbst angelegter leerer Datenpunkt steuert keine Lampe.
+4. Simple-API-Instanz einrichten oder prüfen, Zugriff auf vertrauenswürdige
+   Hosts begrenzen. Vom Relay-Host über `/get/<URL-kodierte-Objekt-ID>` lesen
+   und mit dem Wert in Admin vergleichen. Keine Zugangsdaten in URLs schreiben.
+5. „Leselampe“ über Alias oder smartName bekannt machen (Abschnitt 3).
+   Panel installieren (4), Raum und Fähigkeit prüfen (5 A–E). Der Satz-Test
+   muss genau die geprüfte ID, `onoff` und EIN ergeben. Zurück zu START-HERE,
+   Schritt 5. Die reale Sprachprobe aus 5 F folgt erst nach dem Sprachaufbau.
+
+**Wann ein Skript schreiben?** Bei passendem Adapter und Ziel gar nicht.
+Fehlt nur ein Name, Metadaten ergänzen. Bei anderem Protokoll zuerst prüfen,
+ob eine bestehende Integration reicht. Andernfalls separat implementieren:
+Inventar und Istwert lesen → erlaubte Fähigkeit, Typ und Grenzen prüfen →
+im Trockenlauf nur Ziel und Wert ausgeben → nach Freigabe einmal ausführen →
+Rückmeldung mit Zeitlimit auswerten. Bei unklarem Ausgang keinen zweiten
+Schaltversuch auslösen. Mit simulierten Werten auch unbekannte IDs, falsche
+Typen und Zeitüberschreitung testen. Ohne unterstützten Adapter hier stoppen.
+
 ## 3. Backend vorbereiten
 
 1. Gerät im Quellsystem integrieren und dort eine erlaubte Funktion testen.
@@ -123,10 +157,15 @@ dem kanonischen, gepinnten XiaoZhi-Stand übernimmt – keine ESP32-Firmware,
 keine XiaoZhi-Bridge und keine OpenClaw-Patches:
 
 ```bash
-cd echo-dot-jarvis
-bash scripts/install-smarthome-panel.sh \
-  --iobroker-url http://<IOBROKER-IP>:8087
+# Im Projektstamm; zuerst die geprüfte Basisadresse eingeben:
+read -r -p "Simple-API-Basisadresse: " api
+bash scripts/install-smarthome-panel.sh --panel-host 127.0.0.1 --iobroker-url "$api"
 ```
+
+Dieses Beispiel bindet nur lokal: Browser auf dem Host unter
+`http://127.0.0.1:8088/` verwenden. Für LAN-Zugriff vor Installation den
+Zugriff per Firewall beschränken und die Option `--panel-host 127.0.0.1`
+weglassen (Standard: alle Interfaces). Keine Internetfreigabe.
 
 Getesteter Quell-Pin:
 `229ee277e72afb49c76491af8b133a611deb0a5b`.
@@ -229,7 +268,8 @@ verwendet. Es bedeutet **nicht**, dass die Webseite Mikrofone auswählt.
 ## 5. Webseite öffnen und ein Gerät einrichten
 
 ```text
-http://<LAN-IP-DES-SPRACHHOSTS>:8088/
+http://127.0.0.1:8088/  (lokales Beispiel am Host)
+http://<LAN-IP-DES-SPRACHHOSTS>:8088/  (nur bei LAN-Freigabe)
 ```
 
 **8088 = Geräteverwaltung auf dem Host. 8087 = Beispielport der ioBroker-API.**

@@ -6,7 +6,7 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 
 * nimmt OpenAI-kompatible `POST /v1/chat/completions` vom Dot an
 * prüft Client-IP und Geräte-Token
-* gibt jeden Satz zuerst an den lokalen Resolver `alexa-direct/smarthome_cli.py`
+* prüft zuerst Wecker, dann Erinnerungen und gibt übrige Sätze an den lokalen Resolver `alexa-direct/smarthome_cli.py`
   (Fast-Path, kein LLM; tatsächlicher Geräteweg hängt vom Resolver ab) und spricht dessen Bestätigung
 * schickt alles andere als Agent-Turn an das Gateway (`openclaw/voice`)
 * gibt die Antwort im OpenAI-Format zurück, damit TECHO5 sie per TTS sprechen kann
@@ -142,7 +142,7 @@ mitgelieferte Relay-Unit zeigt standardmäßig auf diese Umgebung. Wer bereits
 die vollständige XiaoZhi-Bridge installiert hat, setzt `JARVIS_SMARTHOME_PY`
 stattdessen auf deren venv und führt nicht beide Installer blind übereinander aus.
 
-### Fast-Path ist optional und nicht vollständig mitgeliefert
+### Resolver: für freie Fragen optional, für lokale Gerätesteuerung erforderlich
 
 `alexa-direct/smarthome_cli.py` sowie die ioBroker-Gerätezuordnung sind **externe,
 hausspezifische Komponenten**, keine Pakete in diesem Repo. Die Pfade lassen sich
