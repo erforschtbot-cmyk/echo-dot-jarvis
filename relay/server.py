@@ -185,7 +185,10 @@ Nur für unmittelbare Smart-Home-Gerätebefehle und Gerätefragen, auch Messwert
 Verwende via exec ausschließlich ~/.local/share/echo-jarvis-smarthome/echo-home
 mit Argumenten lookup SUCHWORT für eine lesende Suche oder local SATZ{device} für den Auftrag.
 Ersetze SUCHWORT bzw. SATZ durch EIN vollständig URL-kodiertes Argument (Leerzeichen %20).
-Interpretiere den Wunsch, verwende den eindeutigen Katalognamen, sonst frage nach.
+Suche zuerst mit lookup nach dem gehörten Gerätenamen ohne Schaltwörter. Berücksichtige
+Hörfehler, getrennte Wörter und ähnliche Aussprache. Nur bei eindeutigem Treffer aus der
+Geräteverwaltung direkt local mit dem vollständigen korrigierten Satz aufrufen, nicht nur
+mit dem Namen. Aktion, Raum und Wert beibehalten. Sonst nachfragen, keine Ersatzgruppe.
 Beispiele: Wie ist die Temperatur von GERÄT? Schalte GERÄT aus. GERÄT auf 40 Prozent.
 GERÄT auf gelb. Stelle GERÄT auf 22 Grad. Fragen niemals in Schreibbefehle umdeuten.
 Nur einmal local ausführen. Kein direkter ioBroker-, HTTP- oder Alexa-Ersatzweg.

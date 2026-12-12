@@ -173,7 +173,10 @@ SMARTHOME_DRY_RUN=1 "$h" local 'Schalte%20NAME%20aus'
 "$h" local 'Wie%20ist%20die%20Temperatur%20von%20NAME%3F'
 ```
 
-NAME durch den URL-kodierten exakten Katalognamen ersetzen. `lookup` sucht nur;
+Bei `lookup` darf NAME der verhörte oder getrennte Begriff sein, etwa `Lese%20Lampe`.
+Die Suche liest nur die Geräteverwaltung. Bei eindeutigem Treffer setzt die KI den exakten
+Namen in den vollständigen Auftrag ein, etwa `Schalte%20Leselampe%20aus`. Bei mehreren
+plausiblen Geräten nachfragen. `lookup` selbst schaltet nichts;
 `local` verwendet dieselbe CLI samt Anzeige-Hook wie der direkte Weg. Ein drittes
 Argument übergibt die stabile Echo-ID für Räume. Niemals einen unklaren Auftrag raten.
 Der Relay gibt dem Modell dafür eine Anweisung, keine technische Ausführungsgarantie.

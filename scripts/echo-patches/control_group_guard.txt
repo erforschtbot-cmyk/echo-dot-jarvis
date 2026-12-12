@@ -9,7 +9,7 @@
         "minimum", "auf", "zu", "und", "im", "in", "es", "jetzt", "grad",
         "graden", "deckenlicht", "raumlicht",
     }
-    _rest = [w for w in str(text).lower().replace("%", " ").split()
+    _rest = [w for w in re.sub(r"[.,!?;:]", " ", str(text).lower()).replace("%", " ").split()
              if w not in _erlaubt and not w.isdigit()]
     if _rest:
         return None

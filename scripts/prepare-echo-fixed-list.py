@@ -43,6 +43,9 @@ def replace_once(text, old, new):
 def patch_control(text):
     text = replace_once(text, "from __future__ import annotations\n\nimport argparse",
                         "from __future__ import annotations\n\nimport re\nimport argparse")
+    start = text.index("def name_zu_datenpunkt(")
+    end = text.index("def local_devices():", start)
+    text = text[:start] + body("control_managed_name.py") + text[end:]
     start = text.index("def local_devices():")
     end = text.index("def temperature_devices():")
     text = text[:start] + body("control_local_devices.py") + text[end:]

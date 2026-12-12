@@ -15,8 +15,7 @@ def local_devices():
                 continue
             out.append({"id": entry["id"] or entry["name"], "name": entry["name"],
                         "writable": writable, "room": entry.get("room")})
-        if out:
-            return out
+        return out
     return _devices_from_sources()
 
 

@@ -72,35 +72,10 @@ trap 'rm -rf "$STAGE"' EXIT
 cp "$SRC/control.py" "$SRC/smarthome_cli.py" "$SRC/panel.py" "$SRC/hassil_router.py" "$STAGE/"
 python3 "$HERE/prepare-echo-resolver.py" "$STAGE"
 python3 "$HERE/prepare-echo-fixed-list.py" "$STAGE"
-for f in control.py smarthome_cli.py panel.py hassil_router.py; do
-  if [[ -e "$DEST/$f" ]] && ! cmp -s "$DEST/$f" "$SRC/$f" && ! cmp -s "$DEST/$f" "$STAGE/$f"; then
-    echo "Local changes in $DEST/$f; back up and merge manually" >&2; exit 1
-  fi
-done
-mkdir -p "$DEST" "$RUNTIME" "$ROOM_ROOT" "$UNIT_DIR"
-for f in catalog.py control.py fuzzy.py groups.py hassil_router.py localmap.py lookup.py overrides.py panel.py resolver.py rooms.py settings.py smarthome_cli.py NOTICE.md; do
-  from="$SRC"
-  if [[ -f "$STAGE/$f" ]]; then from="$STAGE"; fi
-  install -m 0644 "$from/$f" "$DEST/$f"
-done
-(umask 077; printf '%s\n' "$IOBROKER_URL" > "$RUNTIME/api-url")
-for f in deviceindex.py devices_export.py geraete_seed.py; do
-  install -m 0644 "$HERE/../host/show-panel/$f" "$DEST/$f"
-done
-install -m 0755 "$HERE/echo-home" "$RUNTIME/echo-home"
-rm -rf "$DEST/hassil-data.new"
-cp -a "$SRC/hassil-data" "$DEST/hassil-data.new"
-rm -rf "$DEST/hassil-data"
-mv "$DEST/hassil-data.new" "$DEST/hassil-data"
-
-# Neutral first-run data only. Never copy the reference house's datapoints/rooms.
-[[ -e "$DEST/bridges.json" ]] || printf '{}\n' > "$DEST/bridges.json"
-[[ -e "$DEST/rooms_overrides.json" ]] || printf '{"rooms": {}}\n' > "$DEST/rooms_overrides.json"
-[[ -e "$ROOM_ROOT/room-map.json" ]] || printf '{"rooms": {}}\n' > "$ROOM_ROOT/room-map.json"
-
+install -m 0644 "$HERE/../host/show-panel/lookup.py" "$STAGE/lookup.py"
 # The pinned panel had one reference-host absolute room-map path. Replace only
 # that exact expression; fail if upstream changes instead of silently guessing.
-python3 - "$DEST/panel.py" <<'PY'
+python3 - "$STAGE/panel.py" <<'PY'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
@@ -115,6 +90,33 @@ if old not in s:
     raise SystemExit("Pinned panel portability anchor not found; stop and review upstream")
 p.write_text(s.replace(old, new, 1))
 PY
+
+for f in control.py smarthome_cli.py panel.py hassil_router.py lookup.py; do
+  if [[ -e "$DEST/$f" ]] && ! cmp -s "$DEST/$f" "$SRC/$f" && ! cmp -s "$DEST/$f" "$STAGE/$f"; then
+    echo "Local changes in $DEST/$f; back up and merge manually" >&2; exit 1
+  fi
+done
+mkdir -p "$DEST" "$RUNTIME" "$ROOM_ROOT" "$UNIT_DIR"
+for f in catalog.py control.py fuzzy.py groups.py hassil_router.py localmap.py lookup.py overrides.py panel.py resolver.py rooms.py settings.py smarthome_cli.py NOTICE.md; do
+  from="$SRC"
+  if [[ -f "$STAGE/$f" ]]; then from="$STAGE"; fi
+  install -m 0644 "$from/$f" "$DEST/$f"
+done
+(umask 077; printf '%s\n' "$IOBROKER_URL" > "$RUNTIME/api-url")
+for f in deviceindex.py devices_export.py geraete_seed.py; do
+  install -m 0644 "$HERE/../host/show-panel/$f" "$DEST/$f"
+done
+python3 "$DEST/geraete_seed.py"
+install -m 0755 "$HERE/echo-home" "$RUNTIME/echo-home"
+rm -rf "$DEST/hassil-data.new"
+cp -a "$SRC/hassil-data" "$DEST/hassil-data.new"
+rm -rf "$DEST/hassil-data"
+mv "$DEST/hassil-data.new" "$DEST/hassil-data"
+
+# Neutral first-run data only. Never copy the reference house's datapoints/rooms.
+[[ -e "$DEST/bridges.json" ]] || printf '{}\n' > "$DEST/bridges.json"
+[[ -e "$DEST/rooms_overrides.json" ]] || printf '{"rooms": {}}\n' > "$DEST/rooms_overrides.json"
+[[ -e "$ROOM_ROOT/room-map.json" ]] || printf '{"rooms": {}}\n' > "$ROOM_ROOT/room-map.json"
 
 if ((SKIP_VENV == 0)); then
   python3 -m venv "$RUNTIME/.venv"
@@ -181,12 +183,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now geraeteverwaltung.service
 systemctl --user enable --now echo-devices-export.timer
 
-# First run: take the current backend view as the fixed list, once.
-if [[ ! -f "$DEST/geraete.json" ]]; then
-  "$RUNTIME/.venv/bin/python" "$DEST/geraete_seed.py" \
-    || echo "Could not seed geraete.json; open the page and adopt devices manually" >&2
-  "$RUNTIME/.venv/bin/python" "$DEST/devices_export.py" >/dev/null 2>&1 || true
-fi
+  systemctl --user start echo-devices-export.service
   systemctl --user is-active --quiet geraeteverwaltung.service
   curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:$PANEL_PORT/"
 fi

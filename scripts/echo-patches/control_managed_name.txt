@@ -1,0 +1,7 @@
+def name_zu_datenpunkt(dp):
+    """Use an exact managed target, never a shared prefix or backend label."""
+    import deviceindex
+    index = deviceindex.load() or {}
+    names = [entry['name'] for entry in index.get('by_name', {}).values()
+             if dp and dp in entry['caps'].values()]
+    return names[0] if len(names) == 1 else None

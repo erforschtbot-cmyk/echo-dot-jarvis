@@ -204,8 +204,10 @@ startet sie und prüft lokalen HTTP-Zugriff.
 
 Der Installer ergänzt die gepinnten Quellen um die feste Geräteliste
 (`geraete.json`, `deviceindex.py`, `devices_export.py`) und richtet den
-Zehn-Minuten-Abruf ein. Beim ersten Lauf wird der aktuelle Backend-Stand einmalig
-als Liste übernommen; danach ändert sich die Liste nur noch durch den Besitzer.
+Zehn-Minuten-Abruf ein. Beim ersten Lauf entsteht eine leere Geräteliste. Vorhandene Listen bleiben erhalten.
+Unter „Neu in ioBroker“ die gewünschten Geräte prüfen und einzeln übernehmen.
+Auch bei Hörfehlern sucht die KI nur in den übernommenen Einträgen und übergibt den
+vollständigen korrigierten Satz an [denselben Ausführer](../relay/README.md#geräteaufträge-des-sprachagenten).
 
 Es überschreibt **nicht** vorhandene `bridges.json`, `rooms_overrides.json` oder
 `room-map.json`. Python-Quellen werden aktualisiert. Daher vor einem späteren
