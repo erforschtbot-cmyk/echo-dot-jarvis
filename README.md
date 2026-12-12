@@ -2,7 +2,7 @@
 
 Ziel: Echo Dot 2 oder Show 5 als **lokale Smart-Home-Sprachsteuerung nach dem
 Alexa-Prinzip** – Weckwort, Geräte schalten, dimmen, Werte einstellen/abfragen und
-Antworten hören. Die zentrale Geräteverwaltung läuft unter **`http://<HOST-IP>:8088/`**.
+Antworten hören. Die zentrale Geräteverwaltung läuft unter `http://127.0.0.1:8088/` am Host (im LAN nur bei geschützter Freigabe über `http://<HOST-IP>:8088/`).
 Sie verbindet Sprechnamen und Gerätefähigkeiten mit Datenpunkten, unabhängig vom
 Hersteller. Freie KI-Fragen kommen zusätzlich dazu.
 
@@ -24,7 +24,7 @@ klären, dann Gateway, Sprache und Gerätezuordnung ohne Flashen prüfen.
 Erst danach den Echo einrichten und Sprache sowie reale Gerätewirkung abnehmen.
 Die Dot-Schrittnummern unten sind Kapitel der Hardware-Referenz, kein zweiter
 Ablauf. Bei Schritt 5 von START-HERE nur Kapitel 4–6 lesen, dann zurückkehren.
-Nur Show-Zusatzanzeigen und weitere Ausbauten sind optional. Die Startseite führt jeweils zum
+**[Pflichtliste für die Abnahme](docs/START-HERE.md#pflichtliste):** Alle zur vorhandenen Hardware gehörenden Funktionen einrichten und testen. Beim Show gehören Vollbildkarten alle fünf Minuten (60 Sekunden), Lesemodus, Touch, Geräteanzeigen und Erinnerungen dazu. Die Startseite führt jeweils zum
 passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
 
 Die folgenden Installationsabschnitte gelten **nur für Dot 2 / BISCUIT**.
@@ -33,7 +33,7 @@ verwenden. Andere Generationen sind hier kein abgenommener Installationsweg.
 
 Weitere Referenzen: [Host-Dienste](docs/host-services.md), [Relay](relay/README.md),
 [Geräteverwaltung](docs/smarthome-webui.md), [Show-Anzeige](docs/show-panel.md),
-[KI-Übergabe](docs/ai-handoff.md), [optionale XiaoZhi-Erweiterung](docs/jarvis-complete-from-zero.md).
+[KI-Übergabe](docs/ai-handoff.md), [Pflichtweg bei vorhandenen XiaoZhi-Geräten](docs/jarvis-complete-from-zero.md).
 
 Dokumentationsprüfung: **2026-12-12**. [Befunde und Grenzen](docs/documentation-audit.md).
 

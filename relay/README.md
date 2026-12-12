@@ -28,7 +28,7 @@ Kleiner HTTP-Relay zwischen Echo Dot (TECHO5, direkter Sprachmodus) und dem Open
 }
 ```
 
-`devices` ist optional. Es ordnet einer festen Echo-IP eine stabile
+Für die feste Raumzuordnung per Echo-IP `devices` konfigurieren. Es ordnet einer festen Echo-IP eine stabile
 Assistenten-ID zu. Der Relay reicht sie als `OPENCLAW_VOICE_DEVICE_ID` an den
 lokalen Resolver weiter; dadurch funktionieren raumlose Gruppenbefehle aus der
 [Geräteverwaltung](../docs/smarthome-webui.md). IP und ID müssen zur
@@ -142,7 +142,7 @@ mitgelieferte Relay-Unit zeigt standardmäßig auf diese Umgebung. Wer bereits
 die vollständige XiaoZhi-Bridge installiert hat, setzt `JARVIS_SMARTHOME_PY`
 stattdessen auf deren venv und führt nicht beide Installer blind übereinander aus.
 
-### Resolver: für freie Fragen optional, für lokale Gerätesteuerung erforderlich
+### Resolver: Pflicht für die lokale Gerätesteuerung
 
 `alexa-direct/smarthome_cli.py` sowie die ioBroker-Gerätezuordnung sind **externe,
 hausspezifische Komponenten**, keine Pakete in diesem Repo. Die Pfade lassen sich

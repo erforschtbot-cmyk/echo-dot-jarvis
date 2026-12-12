@@ -1,5 +1,7 @@
 # Vollbild-Karten auf dem Echo Show: Thin Client mit Bild, Text und 5-Minuten-Takt
 
+**Abschluss:** [Pflichtliste für jedes vorhandene Gerät](START-HERE.md#pflichtliste) vollständig abarbeiten.
+
 Diese Anleitung beschreibt den aktuellen Aufbau: Ein TECHO5 Echo Show zeigt an jeder
 vollen Fünf-Minuten-Marke (00, 05, 10, 15, …) für eine Minute eine selbst gerenderte
 Nachrichten-/Themenkarte als **Vollbild**. Danach kommt automatisch die normale Uhr
@@ -9,7 +11,7 @@ Textseite öffnet. Es gibt keinen Browser und kein Home Assistant.
 Der Show ist dabei ein **dünner Anzeige-Client**: Er speichert keine Geräte, keine
 Räume und keine Inhalte. Der Host hält alles und schickt nur die aktuelle Seite.
 
-> **Optionaler Ausbau nach dem Sprachtest:** Einstieg und Reihenfolge stehen in
+> **Pflicht beim Show nach dem realen Smart-Home-Test:** Einstieg und Reihenfolge stehen in
 > [START-HERE.md](START-HERE.md). Zuerst Bild/Touch abnehmen, danach Gerätebedienung.
 > Der dokumentierte Hardwaretest ist Show 5 Gen 1. Andere Shows nicht allein
 > aufgrund gleicher Architektur als getestet behandeln.
@@ -343,7 +345,7 @@ ist noch nicht umgesetzt. Keine Fähigkeiten aus dem Namen allein versprechen.
 | Schalter | Toggle bei `onoff`/`powerState`; Schreibziel `capTargets.onoff` nötig |
 | Dimmer | `brightness`: 0–100 %, Schritt 5; zusätzlich Toggle, braucht eigenes Ein/Aus-Ziel |
 | Farblicht | Dimmer-Zweig plus `color`: Warm/Neutral/Kalt/Rot/Gelb/Blau als RGB-Hex-Presets |
-| Thermostat | `setpoint`: Sollwert-Stepper, Schritt 0,5 °C; optional Istwert `temperature`; Toggle benötigt `onoff` |
+| Thermostat | `setpoint`: Sollwert-Stepper, Schritt 0,5 °C; bei vorhandenem Messwert auch Istwert `temperature`; Toggle benötigt `onoff` |
 | Temperatursensor | `temperature` ohne `onoff`: Istwertanzeige; nur lesen |
 | Rollladen | Typbezeichnung vorhanden, **Positions-Stepper/Schreibweg noch nicht implementiert** |
 | Unbekannt | generische Seite/Fallback; nicht als sicher bedienbar abgenommen |

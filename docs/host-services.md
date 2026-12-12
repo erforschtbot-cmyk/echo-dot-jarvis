@@ -166,7 +166,7 @@ done
 
 Erwartet: Modell geladen, `Bereit auf tcp://0.0.0.0:10302`. Das ist erst ein
 Startnachweis; danach mit einer deutschen Testaufnahme transkribieren.
-Der optionale Parameter `--vad-model /pfad/silero_vad.onnx` aktiviert ein zusätzliches
+Der zusätzliche Parameter `--vad-model /pfad/silero_vad.onnx` aktiviert ein zusätzliches
 Silero-Gate. Das Modell ist nicht im Repo; im historischen Host aktiv, im Minimal-
 Nachbau weggelassen. Quelle/Kompatibilität vorher bei sherpa-onnx prüfen:
 https://k2-fsa.github.io/sherpa/onnx/vad/index.html

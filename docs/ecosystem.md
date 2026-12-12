@@ -114,7 +114,7 @@ entwickelt und auf dem Dot nicht zuverlässig (siehe Abschnitt „Fork-Test" im 
 
 ## Der Fast-Path – warum er existiert
 
-Der optionale lokale Resolver bearbeitet eindeutige Gerätebefehle ohne Modell:
+Der lokale Resolver bearbeitet eindeutige Gerätebefehle ohne Modell:
 
 1. Relay → `alexa-direct/smarthome_cli.py` → passender Datenpunkt/Adapter.
 2. Bestätigtes Ergebnis → kurzer gesprochener Antworttext.
@@ -146,7 +146,7 @@ Wer diese sechs Punkte beantworten kann, kann das System betreiben und erweitern
 Standalone-Setup, Freigabe der Webseite und die Abnahme. Show und Dot nutzen hier
 **denselben direkten** STT/Relay/TTS-Weg, nicht den XiaoZhi-Fork.
 
-Die optionale TECHO5-Seite „Realtime voice“ ist ein anderer Modus. Sie erwartet
+Die alternative TECHO5-Seite „Realtime voice“ ist ein anderer Modus. Sie erwartet
 Provider-kompatibles Audio-WebSocket-Protokoll (oder einen passenden Relay).
 Eine `wss://`-OpenClaw-Gateway-Adresse allein ist damit nicht automatisch kompatibel.
 `wss` beschreibt nur verschlüsselte WebSockets, nicht die Events/Authentifizierung.

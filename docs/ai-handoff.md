@@ -1,5 +1,7 @@
 # Einstieg für eine KI ohne vorherigen Chat
 
+**Abschluss:** [Pflichtliste für jedes vorhandene Gerät](START-HERE.md#pflichtliste) vollständig abarbeiten.
+
 ## Auftrag und Umfang
 
 Dieses Repository baut eine Alexa-ähnliche lokale Smart-Home-Sprachsteuerung

@@ -27,9 +27,9 @@ Ein Gerät besteht aus einem frei gewählten Sprechnamen, einem Raum und seinen
 lesbaren/schreibbaren Funktionen. Jede Funktion bekommt ein eindeutiges Ziel:
 
 - **Schalter:** Ein/Aus → schreibbarer Schalt-Datenpunkt plus Statusrückmeldung.
-- **Dimmer/Licht:** Ein/Aus und Helligkeit; optional Farbe und Farbtemperatur,
+- **Dimmer/Licht:** Ein/Aus und Helligkeit; bei Unterstützung auch Farbe und Farbtemperatur,
   jeweils eigene Datenpunkte. Ein einzelnes Schaltziel reicht nicht zum Dimmen.
-- **Thermostat:** Solltemperatur schreiben, Isttemperatur lesen; optional Ein/Aus.
+- **Thermostat:** Solltemperatur schreiben, Isttemperatur lesen; bei vorhandenem Schaltziel auch Ein/Aus.
 - **Sensor:** Messwert lesen, Einheit anzeigen; kein erfundener Ein/Aus-Schalter.
 - **Weitere Geräte:** weitere Fähigkeiten benötigen auch Unterstützung im
   Resolver und ggf. Show-Bedienfeld. Ein eingetragenes Ziel allein erzeugt keine
@@ -375,8 +375,8 @@ posten. Bei zusätzlicher Alexa-Katalogquelle deren `catalog.py` getrennt prüfe
 aktualisieren; für rein lokale Geräte nicht eigens einen Alexa-Zugang einrichten.
 Anschließend **„Neu laden“**, Fähigkeiten und Ziele erneut abnehmen.
 
-Bei verändertem API-Host den Paneldienst kontrolliert neu starten. Der optionale
-Show-Gerätedienst lädt seinen Katalog ebenfalls nur beim Start: nach Änderungen
+Bei verändertem API-Host den Paneldienst kontrolliert neu starten. Der beim Show erforderliche
+Gerätedienst lädt seinen Katalog ebenfalls nur beim Start: nach Änderungen
 `echo-show-device.service` neu starten. Dafür kein Echo neu flashen.
 
 ## Prüfen

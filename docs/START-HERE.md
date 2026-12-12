@@ -8,19 +8,21 @@ Home Assistant, ein Amazon-Konto und XiaoZhi sind für diesen Weg nicht nötig.
 
 ## Arbeitsweise für die einrichtende KI
 
+Vor dem ersten Schritt die [Pflichtliste](#pflichtliste) als Testprotokoll übernehmen.
+
 **Immer nur einen Schritt ausführen, prüfen, dann weitergehen.** Bei einem
 Fehler an diesem Schritt bleiben. Historische Testergebnisse sind keine
 Abnahme des neuen Systems. Nicht alle verlinkten Installer nacheinander starten.
 Bestehende Dienste und Checkouts prüfen und wiederverwenden, nicht überschreiben.
 
 Vor Änderungen klären: Zielmodell/Generation, aktueller Gerätezustand,
-Linux-Host mit USB-Zugriff, dessen LAN-Adresse und gewünschte Optionen.
+Linux-Host mit USB-Zugriff, dessen LAN-Adresse und vollständigen Gerätebestand.
 Flashen löscht Daten und braucht eine ausdrückliche Freigabe. Tasten am Gerät
 und die Browserfreigabe erfordern eine Person vor Ort. Geheimnisse ausschließlich
 lokal/sicher eingeben, nicht in Git oder den Abschlussbericht schreiben.
 
 **Hauptziel:** Alexa-ähnliche Gerätebedienung mit lokaler Sprache und lokaler
-Befehlsauflösung. Die Webseite **`http://<HOST-IP>:8088/`** ist die zentrale
+Befehlsauflösung. Die Webseite `http://127.0.0.1:8088/` am Host (im LAN nur bei geschützter Freigabe über `http://<HOST-IP>:8088/`) ist die zentrale
 Geräteverwaltung: Sprechnamen/Räume → Fähigkeiten → Datenpunkte → Geräteaktion.
 Ob ein Gerät aus ioBroker, Home Assistant oder einem anderen System stammt, ist
 für dieses Modell unerheblich; der Backend-Adapter muss seine Datenpunkte lesen
@@ -28,8 +30,9 @@ und schreiben können. Mitgeliefert ist der ioBroker-Simple-API-Anschluss, kein
 fertiger Direktadapter für jedes System. Details in Schritt 7.
 
 **Zwischenziel:** Wakeword → deutscher Satz → OpenClaw → hörbare Antwort.
-Das prüft nur den Sprachweg. Fertig ist der Hauptaufbau erst nach dem erfolgreichen
-Smart-Home-Test. Show-Bilder und weitere Ausbauten kommen danach optional dazu.
+Das prüft nur den Sprachweg. Auch der reale Smart-Home-Test ist ein Zwischenziel.
+Beim Show folgt zwingend das gesamte Panel einschließlich Bilderzyklus.
+Erst die vollständige [Pflichtliste](#pflichtliste) entscheidet über den Abschluss.
 
 ## Wer macht was?
 
@@ -64,8 +67,7 @@ Host-IP und Zuständigkeiten bekannt (Echo-IP darf bis zum WLAN-Beitritt fehlen)
 Frage nach Modell, bisheriger App/Zentrale, gewünschter Funktion und Rückmeldung.
 Beginne mit dem [ersten Gerät](smarthome-webui.md#vom-leeren-system-zur-ersten-lampe)
 bis einschließlich Punkt 4. Bei fehlendem Steuerweg nicht auf Verdacht flashen.
-Nur bei ausdrücklich gewünschtem Sprachbetrieb ohne Geräte Schritt 1a, 4a und
-7 zurückstellen und das Smart-Home-Ziel als offen melden.
+Ohne echtes Testgerät bleibt der Aufbau blockiert. Sprachbetrieb allein reicht nicht.
 
 ## 2. OpenClaw-Anbindung vorbereiten
 
@@ -136,7 +138,7 @@ Netz erlauben. Gateway-Owner-Token bleibt auf dem Host.
 Echo-IP unbekannt? `allowed_ips` zunächst als leere Liste setzen (alles gesperrt).
 Keine Beispiel-IP freigeben. Der 401-Test folgt mit erlaubter Quelle in Schritt 6.
 
-Ohne Smart Home ist ein fehlender Resolver normal: freie Fragen gehen an OpenClaw.
+Freie Fragen können auch ohne Resolver funktionieren. Fehlt er nach Schritt 4a, ist die Abnahme blockiert.
 Ein lokaler Probeaufruf braucht ebenfalls eine erlaubte Quell-IP; eine absichtliche
 403 nicht durch Entfernen der IP-Prüfung beheben.
 
@@ -227,12 +229,12 @@ Gerätetreiber oder die Authentifizierung einer fremden API.
    eintragen. Das ist keine Mikrofon-Abstimmung.
 5. Erst Dry-Run, dann genau ein freigegebener physischer Test; Vorzustand wiederherstellen.
 
-**Prüfpunkt/Hauptziel erreicht:** Richtiger Datenpunkt, bestätigte reale Wirkung
+**Prüfpunkt Smart Home:** Richtiger Datenpunkt, bestätigte reale Wirkung
 und korrekte gesprochene Antwort für die benötigten Gerätefähigkeiten.
 HTTP 200 allein ist kein Schaltbeweis. Nicht aufgelöste Befehle können an den Agenten
 gehen; dessen Werkzeuge/Berechtigungen separat prüfen.
 
-## 8. Optional: Show-Bilder und native Gerätebedienfelder
+## 8. Pflicht beim Show: Show-Bilder und native Gerätebedienfelder
 
 Nur Show: [Show-Panel](show-panel.md). Dot hat keinen Bildschirm.
 
@@ -254,6 +256,10 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 
 ## 9. Wecker, Erinnerungen und mehrere Echos
 
+- **Timer:** „Stelle einen Timer auf eine Minute“ sagen. Am Echo über `list_timers`
+  den laufenden Timer prüfen, den Ablauf hören und stoppen. Einen zweiten Timer mit
+  `cancel_timers` abbrechen und seine Entfernung prüfen. Keine fremden Timer löschen.
+
 - **Wecker:** TECHO5 hat `set_alarm`, `list_alarms` und `delete_alarm`. Das Relay
   prüft Uhrzeit-Rückfragen vor dem Modell: „Wecker um 2“ fragt nach 2 Uhr nachts
   oder 14 Uhr; „nachts“/„mittags“ beantwortet die Rückfrage. „Wecker um 7 abends“,
@@ -269,18 +275,78 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 - **Mehrere Echos:** zuerst jedes allein abnehmen. Gemeinsames TECHO5-Hauswort und
   Nearest-Verhalten prüfen ([Erklärung](echo-show-5.md#9-wakeword-nachhören-und-mehrere-geräte)).
   Relay-429 ersetzt keine Abstimmung; Smart-Home-Aktionen können sonst doppelt laufen.
-- **XiaoZhi:** nur bei ausdrücklichem Wunsch zum [separaten Systemweg](jarvis-complete-from-zero.md)
+- **XiaoZhi:** bei vorhandenen XiaoZhi-Geräten zwingend zum [separaten Systemweg](jarvis-complete-from-zero.md)
   wechseln. Dessen Bridge/Patches sind keine Voraussetzung für Echos.
 
 ## 10. Abschluss und Übergabe
 
-- Dienste aktiviert; falls gewünscht User-Lingering für Betrieb ohne Login einrichten.
+- Dienste aktiviert; Betrieb ohne Login sicherstellen (z. B. freigegebenes User-Lingering).
 - Nach einem vereinbarten Host-/Geräteneustart die tatsächlich eingerichteten Funktionen
   erneut prüfen. Nicht für Dokumentationsarbeit laufende Geräte neu starten.
 - Betreiber erhält gewählten Geräteweg, Versionen, Pfade, Dienste, private Backuporte,
   bestandene Tests und offene Punkte; **keine Secrets**.
 - Rückweg aus der jeweiligen Geräteanleitung festhalten. Kein funktionierender
   Zweitslot und kein kompletter Stock-Restore ohne Prüfung versprechen.
+
+## Pflichtliste
+
+**„Baue das nach“ bedeutet den vollständigen Funktionsumfang der vorhandenen Hardware.**
+Vor Beginn alle Geräte und Fähigkeiten erfassen. Diese Liste als Arbeitsprotokoll kopieren,
+für jedes Gerät wiederholen und Sammelpunkte in Einzeltests aufteilen. Die Schritte 1–10
+bestimmen die Reihenfolge. Detailanleitungen ergänzen diese Liste, sie ersetzen sie nicht.
+
+Pro Test festhalten: **Gerät · Funktion · Status · Soll/Ist und Nachweis · nächster Schritt**.
+Status: **offen**, **eingerichtet, ungetestet**, **blockiert** (Grund nennen), **bestanden**
+oder **hardwarebedingt nicht zutreffend** (begründen, etwa kein Display am Dot).
+Fehlende Software, Adapter, Rechte, Freigaben oder ein nicht unterstütztes Modell sind
+Blocker, keine Ausnahmen. Niemals ohne Freigabe flashen, schalten oder neu starten.
+Keine Geheimnisse ins Protokoll. **Nur fertig melden, wenn alle zutreffenden Einzeltests
+bestanden sind.** Ein früherer Projektbericht ist kein Nachweis für eine neue Installation.
+
+### Jeder Echo und sein Host
+
+- [ ] Modell, Firmwarestand, Backup und Rückweg geprüft; passenden Geräteweg dokumentiert.
+      Funktionierende Firmware nicht nur für den Test neu flashen.
+- [ ] Reales Gerät integriert, Befehlsziel und Rückmeldung getrennt geprüft. [Geräteverwaltung](smarthome-webui.md)
+      auf Port 8088 erreichbar; Namen, Räume, Gruppen und alle vorhandenen Fähigkeiten zugeordnet.
+- [ ] Gateway und Agent `voice` antworten; STT und TTS separat getestet; Relay erreichbar.
+      Vor dem Flashen löst der Dry-Run einen Satz zum richtigen Ziel auf, ohne zu schalten.
+- [ ] WLAN, erlaubte Client-IP, Wakeword, deutscher Sprachdialog, hörbare Antwort und Nachhören geprüft.
+- [ ] Eindeutigen lokalen Befehl ohne Modell ausführen. Ausgangszustand erfassen, mit Freigabe
+      schalten, reale Wirkung und Rückmeldung prüfen, Ausgangszustand wiederherstellen und prüfen.
+      Pro Fähigkeit wiederholen: Ein/Aus, Dimmen, Farbe, Sollwert; Sensoren nur auslesen.
+      Raumbezug („Licht an“) und Gruppen gegen die tatsächlichen Zielgeräte prüfen.
+- [ ] Timer starten, auflisten, abbrechen und einen kurzen Timer auslösen lassen. Wecker mit
+      mehrdeutiger Uhrzeit testen: Rückfrage beantworten, Gerätezeit in der Liste kontrollieren,
+      Klingeln, Stoppen und Löschen prüfen. Eine KI-Bestätigung allein genügt nicht.
+
+### Jeder Echo Show – vollständiges [Show-Panel](show-panel.md)
+
+- [ ] Add-on, Keepalive, Bild- und Gerätedienst sowie Resolver-Hook installieren. Vom Host
+      eine Vollbildkarte senden und Touch-Rückweg prüfen, ohne Bedienung zum Start am Show.
+- [ ] Zwei freie Zeitmarken beobachten: **:00, :05, :10, …, :55** nach Uhrzeit, nicht fünf
+      Minuten ab Dienststart. Aktuelle Bilder und Nachrichten aus den Quellen prüfen, Wiederholungen
+      vermeiden. Ohne Eingriff **60 Sekunden** Vollbild, danach normale Uhr. Uhr und X sichtbar.
+- [ ] „Text lesen“ oben links öffnen, über das Ende der Bildminute hinaus lesen, zurückgehen:
+      nur die Restzeit läuft weiter. Schutzgrenze für vergessene Textseiten: 10 Minuten. X testen.
+- [ ] Nach erfolgreichem Sprach-Schaltbefehl erscheint automatisch die passende Geräteseite für
+      60 Sekunden. Über eine Rastergrenze testen: kein Bild überschreibt sie; am nächsten freien
+      Termin läuft der Bildzyklus weiter. Abfrage und Dry-Run lösen keine Schaltkarte aus.
+- [ ] Touch einzeln testen: Schalter, Dimmer, Warm/Neutral/Kalt und Rot/Gelb/Blau, Thermostat
+      mit 0,5-°C-Schritten innerhalb der Gerätegrenzen, Istwert und reine Sensoranzeige.
+      Reale Wirkung kontrollieren und Teständerungen zurücknehmen.
+- [ ] Erinnerung per Sprache setzen, Ziel-Show, Bestätigung und **Ton und Text bei Fälligkeit**
+      prüfen. Der Standardweg adressiert einen konfigurierten Show; fehlende Zuordnung weiterer
+      Shows als Blocker ausweisen, nicht als erfolgreiches Routing melden.
+
+### Geräteverbund und Übergabe
+
+- [ ] Bei mehreren Echos: Hauswort, Nearest, Raumzuordnung und Gruppen testen. Nur ein Echo
+      antwortet, genau eine Aktion erfolgt, kein fremder Raum schaltet.
+- [ ] Bei [XiaoZhi-Geräten](jarvis-complete-from-zero.md): Firmware, OTA-Weg, Bridge und
+      Versionskompatibilität prüfen; Sprachdialog und gemeinsamen Resolver real testen.
+- [ ] Nach vereinbartem Neustart Autostart und Funktionen erneut prüfen, beim Show auch
+      die nächste Bildmarke und Touch. Protokoll mit allen Einzeltests und offenen Punkten übergeben.
 
 ## Auftrag zum Kopieren an eine neue KI
 
@@ -289,8 +355,9 @@ Geräteseite 60 s; Bildzyklus überschreibt sie nicht. Anzeige ist kein Zustands
 > Arbeite die passende Reihenfolge Schritt für Schritt mit Prüfpunkt ab.
 > Kläre zuerst das Testgerät und die Gerätequelle. Prüfe Gateway, Sprachdienste,
 > Relay und Gerätezuordnung auf Port 8088 vor dem Flashen. Teste danach Sprache
-> und reale Gerätewirkung getrennt. Show-Zusatzanzeigen
-> nur nach meiner Auswahl. Prüfe, welche Backends direkt unterstützt sind und wo
+> und reale Gerätewirkung getrennt. Arbeite die Pflichtliste vollständig ab.
+> Beim Show immer das gesamte Panel einschließlich 5-Minuten-Bildern einrichten.
+> Melde für jeden Punkt Status und Nachweis. Prüfe, welche Backends direkt unterstützt sind und wo
 > eine Integration oder ein Adapter nötig ist.
 > Übernimm keine fremden Namen, Räume, IPs oder Geheimnisse. Frage vor Flashen und
 > realen Schalt-Tests. Melde nur nachgewiesene Ergebnisse und stoppe bei einem Blocker.

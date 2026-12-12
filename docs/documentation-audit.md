@@ -9,7 +9,7 @@ und ein Modell laufen bereits. Kein Firmware-Flash und keine Live-Änderung.
 
 - Ein verbindlicher Einstieg: [START-HERE.md](START-HERE.md), mit getrenntem
   Dot-/Show-Weg, Sprachtest als Zwischenziel, Smart Home als Hauptaufgabe und
-  optionalen Show-Erweiterungen.
+  verbindlichem Show-Panel bei vorhandener Show-Hardware.
 - Prüfpunkt und Stop-Bedingung je Phase; kein Show-Add-on vor funktionierender Sprache.
 - Dot: Backup vor dem ersten Wipe ausdrücklich vorangestellt; Firmware-Pin auch
   in den ausführbaren Beispielbefehlen gesetzt.

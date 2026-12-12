@@ -1,5 +1,7 @@
 # Echo Show 5 (1. Generation / CHECKERS) → Jarvis, ohne Home Assistant
 
+**Abschluss:** [Pflichtliste für jedes vorhandene Gerät](START-HERE.md#pflichtliste) vollständig abarbeiten.
+
 Stand: **11. Dezember 2026**. Diese Anleitung ergänzt die Dot-Anleitung, ersetzt sie
 nicht. Sie beschreibt den tatsächlich installierten Show und die dazu geprüften
 Quellen. **Nicht auf Show 5 Gen 2/3 oder Dot übertragen.**
@@ -219,7 +221,7 @@ python3 tools/install-show.py \
   --lineage-zip ~/Downloads/lineage-18.1-20260904-UNOFFICIAL-checkers.zip
 ```
 
-Optional schon hier `--wifi '<SSID>'` ergänzen: Passphrase wird abgefragt.
+Für WLAN-Konfiguration bereits beim Installieren hier `--wifi '<SSID>'` ergänzen: Passphrase wird abgefragt.
 `--ssh-key ~/.ssh/<eigener-key>.pub` installiert einen vorhandenen **öffentlichen**
 Schlüssel. Privater Schlüssel und WLAN-Passphrase gehören nicht in Git, Chatlogs
 oder Befehlsargumente. `--wifi-passphrase-file` ist für sichere externe Dateien
@@ -456,7 +458,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [x] Follow-up am Show mit 10 s / 0 Runden geprüft; Verhalten und Log belegt.
 - [ ] Bei mehreren Geräten Abstimmung durch zeitgleiche Logs belegen.
 - [ ] Setup-Seite nach Abschluss sperren/schließen; Secrets nicht im Bericht ausgeben.
-- [ ] Optional: Vollbildkarten nach [eigener Anleitung](show-panel.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
+- [ ] Pflicht: Vollbildkarten nach [eigener Anleitung](show-panel.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
 
 Read-only auf bereits autorisierter USB-Konsole/SSH des **Shows**:
 

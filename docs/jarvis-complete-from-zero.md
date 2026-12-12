@@ -4,15 +4,14 @@ Stand: **11. Dezember 2026**. Dieses Kapitel ist der gemeinsame Einstieg für
 eine KI, die keinen früheren Chat und keinen bestehenden Host kennt.
 
 > **Nur Echo und OpenClaw läuft schon?** Folge [START-HERE.md](START-HERE.md).
-> Dieses Kapitel ist die optionale Gesamtsystem-/XiaoZhi-Referenz, kein zweiter Pflichtweg.
+> Dieses Kapitel ist die verbindliche Referenz bei vorhandenen XiaoZhi-Geräten, kein zweiter Pflichtweg.
 
 ## 1. Erst entscheiden: Was soll gebaut werden?
 
 | Ziel | Benötigte Teile | Einstieg |
 |---|---|---|
-| Nur Echo Dot/Show als Jarvis | OpenClaw, STT, TTS, Echo-Relay, Resolver + Geräteverwaltung | dieses Repo, danach [Echo-only-Webseite](smarthome-webui.md) |
+| Nur Echo Dot/Show als Jarvis | OpenClaw, STT, TTS, Echo-Relay, Resolver + Geräteverwaltung, beim Show auch das vollständige Panel | dieses Repo, danach [Echo-only-Webseite](smarthome-webui.md) |
 | Echos plus XiaoZhi-Waveshare-Geräte | alles oben plus XiaoZhi-Firmware, Bridge `:8765/:8766` und deren OpenClaw-Integration | zusätzlich das [kanonische XiaoZhi-Repo](https://github.com/erforschtbot-cmyk/xiaozhi-openclaw-local-voice) |
-| Nur Fragen/Gespräche, kein Smart Home | Resolver, ioBroker und `:8088` entfallen | Echo-Relay bzw. XiaoZhi-Bridge direkt zu OpenClaw |
 | Smart Home ohne ioBroker | eigener Katalog- und Schreibadapter nötig | nicht durch vorhandene Skripte fertig implementiert |
 
 **Wichtig:** Die Webseite auf Port `8088` ist keine eingebaute OpenClaw-Seite.
@@ -37,7 +36,7 @@ Browser ---------------- HTTP :8088 ------------^ Namen/Räume/Gruppen
 - **Echos:** TECHO5 puffert einen Satz, Wyoming-STT macht Text, Relay wählt
   Resolver oder OpenClaw, Wyoming-TTS liefert die Antwort.
 - **XiaoZhi:** eigene ESP32-Firmware streamt Audio zur Bridge; die Bridge spricht
-  mit OpenClaw und optional demselben Resolver.
+  mit OpenClaw und demselben Resolver.
 - **Geräteverwaltung:** verändert die Konfiguration des Resolvers, nicht die
   Firmware und nicht OpenClaws Agentenliste.
 - **Echo-Nearest:** TECHO5-Hauswort entscheidet zwischen Echos bereits vor dem
@@ -96,9 +95,9 @@ Direktweg benötigt diese XiaoZhi-Patches nicht.
 ## 5. Weg A – nur Echos, vollständig
 
 Die verbindliche Reihenfolge steht in [START-HERE.md](START-HERE.md):
-Bestand → Gateway-Anbindung → STT/TTS → Relay → passender Geräteweg → Sprachtest
-→ Geräteverwaltung/Smart Home → optional Show-Anzeige. Erst nach bestandener Sprache
-XiaoZhi oder weitere Funktionen ergänzen.
+Bestand und Gerätequelle → Gateway → STT/TTS → Relay → Geräteverwaltung und Dry-Run
+→ Geräteweg → Sprachtest → reale Gerätewirkung → beim Show komplettes Panel
+→ Zeitfunktionen und weitere vorhandene Geräte → [Pflichtliste](START-HERE.md#pflichtliste).
 
 ### Echo-IDs für Räume/Gruppen
 
