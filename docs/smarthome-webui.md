@@ -117,6 +117,21 @@ Rückmeldung mit Zeitlimit auswerten. Bei unklarem Ausgang keinen zweiten
 Schaltversuch auslösen. Mit simulierten Werten auch unbekannte IDs, falsche
 Typen und Zeitüberschreitung testen. Ohne unterstützten Adapter hier stoppen.
 
+## 2a. Statusfragen
+
+„Ist die Waschmaschine an?“, „Ist das Licht im Schlafzimmer aus?“ und
+„Wie ist der Status vom Wasserkocher?“ beantwortet der Resolver lokal, ohne Modell.
+
+Wichtig: Die Frage wird **über denselben Weg wie ein Schaltbefehl** aufgelöst – als
+Trockenlauf. Es wird also genau der Eintrag und genau das Ziel benutzt, das auch
+„schalte … an“ verwenden würde. Geschrieben wird dabei nichts.
+
+- Ein bestätigter Wert wird als Zustand gesprochen („Waschmaschine ist aus.“).
+- Ohne Bestätigung des Backends heißt es ausdrücklich „letzter Schaltwert … nicht bestätigt“.
+- Mehrdeutige Namen oder nicht lesbare Ziele werden benannt, nicht geraten.
+
+Damit kann eine Abfrage nie ein anderes Ziel treffen als der Schaltbefehl.
+
 ## 3. Backend vorbereiten
 
 1. Gerät im Quellsystem integrieren und dort eine erlaubte Funktion testen.
