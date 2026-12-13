@@ -334,51 +334,37 @@ Am Show das gewünschte Weckwort unter Ton/Stimme → Weckwort auswählen, hier
 war zunächst „Alexa“ aktiv; die finale Show-Wakeword-Einstellung wurde nicht als
 Konfigurationsauszug gesichert, deshalb bei einer Fortsetzung prüfen statt annehmen.
 
-### Nachhören am Show – verifizierter Stand (2026-12-11)
+### Nachhören und maximale Sprechdauer am Show (TECHO5 v1.6.74)
 
-Am Show sind diese Werte eingestellt und vom Betreiber als gut befunden:
+Für „Hey Jarvis“ am Show **beide Zeiten getrennt einstellen**:
+
+- **Nachhören nach einer Antwort (`follow_up`): 5 Sekunden.** So lange
+  hast du Zeit, ohne erneutes Weckwort mit einer Nachfrage anzufangen.
+  Erkennt der Show in dieser Zeit Sprache, startet die volle Sprechfrist neu.
+  Bei Stille endet das Nachhören. Mit `follow_ups: 0` ist die Zahl der
+  aufeinanderfolgenden Nachfragen unbegrenzt.
+- **Maximale Zuhörzeit („Max listening time“, `max_listen`): 60 Sekunden**
+  (Maximum, Standard: 15). Nach dem Weckwort läuft diese Frist ab dem
+  Start der Aufnahme. Sprich etwas vor Ablauf zu Ende, damit der Show die
+  abschließende Pause noch erkennt. Bei Zeitüberschreitung verwirft der
+  direkte Sprachmodus die Anfrage, bevor sie die Spracherkennung erreicht.
+  Bei kürzeren Fragen wartet der Show nicht die volle Minute ab.
+
+Beispiel für die Felder im bestehenden Weckwort-Eintrag (andere Werte beibehalten):
 
 ```json
-"microphone": { "end_pause": 12 }
-"wake": { "words": [ { "id": "hey_jarvis", "follow_up": 10, "follow_ups": 0 } ] }
+{ "id": "hey_jarvis", "follow_up": 5, "follow_ups": 0, "max_listen": 60 }
 ```
 
-- **`end_pause: 12`** = 1,2 Sekunden Stille beenden den Satz. Eine Pause von
-  etwa einer Sekunde mitten im Satz schneidet ihn nicht mehr ab. Erlaubt sind
-  6–20 (0,6–2,0 s).
-- **`follow_up: 10`** = die **maximale Gesamtdauer eines Follow-up-Turns**,
-  nicht nur die Zeit bis zum Losreden. Ein Nachfass-Satz, der länger als 10 s
-  dauert, wird abgeschnitten. Das ist im Code belegt (`listenFor`: ein
-  Follow-up bekommt `wakeword.FollowUp(slot)` als Turn-Limit).
-- **`follow_ups: 0`** = **unbegrenzt viele Runden**. 0 bedeutet hier „kein
-  Limit“, nicht „keine Runde“. Jede Runde endet jedoch nach 10 s ohne erkannte
-  Sprache; das ist **kein dauerhaft offenes Mikrofon**.
+**Test:** Nach der Antwort innerhalb von 5 Sekunden eine Nachfrage beginnen,
+länger als 15 Sekunden ohne längere Pause sprechen und prüfen, ob der Show
+auch den letzten Teil beantwortet. Danach 5 Sekunden schweigen: Für die
+nächste Frage sollte wieder „Hey Jarvis“ nötig sein.
 
-Ablauf: Antwort endet → Ton → 10-s-Runde → du sprichst → Antwort → Ton →
-10-s-Runde → … bis du eine Runde schweigst. Danach ist das Wakeword wieder nötig.
+Weitere Einstellungen:
 
-Beleg aus dem Show-Log desselben Tests:
-
-```text
-listening again after the reply slot=1 for=10s
-turn started slot=1 phrase="Hey Jarvis" follow_up=true
-turn ended was=listening slot=1 why="nothing said"   # exakt 10 s später
-```
-
-`nothing said` heißt: In der ganzen Runde wurde **keine Sprache** erkannt.
-Hast du bewusst gesprochen und es steht trotzdem da, ist es ein Mikrofon-/
-Pegelproblem, kein Follow-up-Limit. Prüfe dann die `peak/off`-Werte der
-Turn-Zeilen.
-
-Weitere Grenzen:
-
-- `follow_up: 0` bedeutet dagegen **kein** zeitgesteuertes Nachhören; nur eine
-  Rückfrage des Assistenten wird weiter beantwortet.
-- `max_listen` (15) ist die Notbremse für einen normalen Turn, nicht das
-  Follow-up-Fenster.
-- Längere `follow_up`-Werte geben mehr Zeit zum Losreden, halten das Mikrofon
-  aber länger offen und nehmen eher Raumgeräusche auf. 10/0 war der gute
-  Kompromiss; kürzere Werte (5) schneiden lange Nachfragen ab.
+- `end_pause: 12` entspricht 1,2 Sekunden Stille bis zum Satzende.
+- `follow_up: 0` deaktiviert das zeitgesteuerte Nachhören.
 - Die Werte liegen in `/data/misc/techo5/state.json` auf dem Show, nicht in
   OpenClaw. Änderbar über die Setup-Seite („Zuhören nach einer Antwort“) oder
   die ESPHome-Entitäten; Dateiänderungen nur mit Hold/Neustart und Backup.
@@ -455,7 +441,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [ ] Wakeword löst aus; eine harmlose Frage wird erkannt und hörbar beantwortet.
 - [ ] Im Geräte-/Relay-Log STT → Relay/Agent → TTS zugeordnet.
 - [ ] Smart-Home-Test nur an freigegebenem Gerät; Wirkung real prüfen und Vorzustand herstellen.
-- [x] Follow-up am Show mit 10 s / 0 Runden geprüft; Verhalten und Log belegt.
+- [x] Show: Nachhören auf 5 s und maximale Zuhörzeit auf 60 s eingestellt.
 - [ ] Bei mehreren Geräten Abstimmung durch zeitgleiche Logs belegen.
 - [ ] Setup-Seite nach Abschluss sperren/schließen; Secrets nicht im Bericht ausgeben.
 - [ ] Pflicht: Vollbildkarten nach [eigener Anleitung](show-panel.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
@@ -476,7 +462,7 @@ oder Sprachverläufe öffentlich posten.
 Historischer Abnahmestand: Installer meldete erfolgreiches Boot von v1.6.72;
 Nutzer richtete WLAN/Uhrzeit/Name/Raum/Standalone ein; Sprach-Backend gespeichert
 und zurückgelesen; Nutzer bestätigte Sprachverhalten. Ein späterer `slotctl good`-
-Auszug; SSH-Key-Provisionierung und Show-Follow-up 10/0 sind inzwischen belegt; ein korrelierter
+Auszug; SSH-Key-Provisionierung und Show-Nachhören sind inzwischen belegt; ein korrelierter
 Nearest-Logbeleg liegen dieser Anleitung **nicht** als Nachweis vor.
 
 ## 11. Fehler und Rückweg
