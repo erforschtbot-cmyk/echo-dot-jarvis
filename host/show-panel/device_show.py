@@ -357,6 +357,14 @@ def show(result):
     # The device API takes a while on first start; do not fall back to the
     # generic on/off page just because the cache is still loading.
     devices_ready.wait(timeout=35)
+    # The card is not what the person is looking at yet: the device plays its own turn
+    # animation first. Opening it a moment later costs nothing and lets the state that
+    # the adapter reports be the one it shows. Only this card waits; the switch and the
+    # spoken answer have already happened.
+    try:
+        time.sleep(float(os.environ.get('ECHO_DEVICE_CARD_DELAY', '1.5')))
+    except ValueError:
+        time.sleep(1.5)
     import tess_devices
     view = tess_devices.select(result, devices)
     if result.get('query') and not view:return

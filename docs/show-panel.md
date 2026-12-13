@@ -455,6 +455,18 @@ Der simulierte POST ohne Datenpunkt testet nur die Ersatzseite.
 [tess_light.py](../host/show-panel/tess_light.py) überträgt sie an TECHO5 (getestet mit v1.6.73).
 Beide Dateien neben `device_show.py` installieren. Kein Home Assistant nötig.
 
+Die Kachel öffnet **1,5 Sekunden** nach dem Befehl, nicht sofort: In dieser Zeit läuft
+am Gerät noch dessen eigene Turn-Animation, und der Adapter hat den geschalteten Wert
+gemeldet. Die Zeit steht in `ECHO_DEVICE_CARD_DELAY` (Sekunden); Schalten und
+Sprachantwort sind davon nicht betroffen und laufen unverändert im schnellen Weg.
+Den Zustand nie im Schaltweg lesen – eine Abfrage kann sekundenlang blockieren –
+sondern erst beim Bau der Kachel.
+
+Eine Raumgruppe mit genau **einem** Gerät wird als dieses Gerät gemeldet, mit Name,
+Datenpunkt und geschaltetem Wert. Sätze ohne Gerätenamen („Licht an“) nennen damit
+dasselbe Ziel wie „Licht <Raum> an“, und die Kachel hat einen echten Zustand statt
+des Gruppennamens. Gruppen mit mehreren Geräten melden weiterhin die Gruppe.
+
 1. Auf dem Show über die ESPHome-API den Schalter `tessera_screen` („Tessera screen“)
    nach Freigabe aktivieren. Der TECHO5-Dienst startet neu. `screen_message`,
    `dashboard_show_view` und `dashboard_hide` müssen danach verfügbar sein.

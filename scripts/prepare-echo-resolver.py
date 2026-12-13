@@ -49,6 +49,46 @@ def prepare(root):
         except Exception as exc:
             print('Display unavailable:', type(exc).__name__, file=sys.stderr)
 ''' + cli[i:]
+    # A room group that holds one device is that device: report it by name, with the
+    # datapoint and the value it was given, so the page and the answer name the light
+    # that was switched instead of the room it sits in. Groups of several devices keep
+    # reporting the group.
+    control = files['control.py']
+    old_return = '''    return {"group_name": gruppe["name"], "assignments": aufgaben,
+            "device": gruppe["name"], "room": None,
+            "action": intent.action or "set",
+            "targets": len(aufgaben)}'''
+    new_return = '''    if len(ziele) == 1:
+        name, caps = ziele[0]
+        dp = caps.get("onoff")
+        wert = next((v for d, v in aufgaben if dp and d == dp), None)
+        return {"group_name": gruppe["name"], "assignments": aufgaben,
+                "device": name, "room": None,
+                "action": intent.action or "set",
+                "targets": len(aufgaben),
+                "datapoint": dp, "value": wert}
+
+''' + old_return
+    if new_return not in control:
+        if old_return not in control:
+            raise SystemExit('Unexpected resolver: the group reply changed; inspect before merging')
+        control = control.replace(old_return, new_return, 1)
+
+    old_result = '''        result = {"ok": True, "utterance": text,
+                  "room": None, "device": gbatch["device"],
+                  "group_name": gbatch["group_name"],
+                  "action": gbatch["action"],
+                  "targets": gbatch["targets"]}'''
+    new_result = old_result + '''
+        if gbatch.get("datapoint"):
+            result["datapoint"] = gbatch["datapoint"]
+            result["value"] = gbatch.get("value")'''
+    if new_result not in control:
+        if old_result not in control:
+            raise SystemExit('Unexpected resolver: the group result changed; inspect before merging')
+        control = control.replace(old_result, new_result, 1)
+    files['control.py'] = control
+
     for name, source in files.items():
         compile(source, name, 'exec')
     for name, source in files.items():
