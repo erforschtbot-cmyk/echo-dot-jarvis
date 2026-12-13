@@ -14,6 +14,31 @@ Home Assistant und ein Amazon-Konto sind für diesen Weg nicht nötig.
 
 ## Arbeitsweise für die einrichtende KI
 
+### Zuerst: in Gedanken installieren (verbindlich)
+
+Du hast dieses Repository noch nie gesehen. Lies deshalb **zuerst diese Seite
+vollständig**, danach die Dokumente, auf die sie für deinen Gerätetyp verweist.
+
+Dann installiere das gesamte System **in Gedanken**: Schreibe in eigenen Worten
+auf, was du in welcher Reihenfolge tun würdest – welches Bauteil zuerst, was du
+nach jedem Schritt prüfst, was du vom Besitzer brauchst (Gerätemodell und
+Generation, Host, vorhandene Dienste, Gerätebestand, Freigaben) und wo ein
+Schritt bei dir scheitern würde. Beziehe dich auf die echten Abschnitte dieser
+Anleitung, nicht auf Vermutungen.
+
+**In diesem Durchgang änderst du nichts:** keine Installation, kein Flash, kein
+Download, keine Konfiguration, keine Befehle am Gerät. Es entsteht nur dein
+geschriebener Plan.
+
+Sage danach **genau diesen Satz**:
+
+> Soll ich mit dem ersten Teil anfangen, in echt zu bauen, oder hast du noch Fragen?
+
+Warte die Antwort ab. Erst danach beginnst du mit Schritt 1 und arbeitest dich
+Schritt für Schritt durch; jeder Schritt wird geprüft, bevor der nächste beginnt.
+
+### Danach: Schritt für Schritt
+
 Vor dem ersten Schritt die [Pflichtliste](#pflichtliste) als Testprotokoll übernehmen.
 
 **Immer nur einen Schritt ausführen, prüfen, dann weitergehen.** Bei einem
