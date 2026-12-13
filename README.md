@@ -30,7 +30,7 @@ klären, dann Gateway, Sprache und Gerätezuordnung ohne Flashen prüfen.
 Erst danach den Echo einrichten und Sprache sowie reale Gerätewirkung abnehmen.
 Die Dot-Schrittnummern unten sind Kapitel der Hardware-Referenz, kein zweiter
 Ablauf. Bei Schritt 5 von START-HERE nur Kapitel 4–6 lesen, dann zurückkehren.
-**[Pflichtliste für die Abnahme](docs/START-HERE.md#pflichtliste):** Alle zur vorhandenen Hardware gehörenden Funktionen einrichten und testen. Beim Show gehören Vollbildkarten alle fünf Minuten (60 Sekunden), Lesemodus, Touch, Geräteanzeigen und Erinnerungen dazu. Die Startseite führt jeweils zum
+**[Pflichtliste für die Abnahme](docs/START-HERE.md#pflichtliste):** Alle zur vorhandenen Hardware gehörenden Funktionen einrichten und testen. Beim Show gehören [Nachhören mit Sprachbeginn-Erkennung](host/show-onset/README.md), Vollbildkarten alle fünf Minuten (60 Sekunden), Lesemodus, Touch, Geräteanzeigen und Erinnerungen dazu. Die Startseite führt jeweils zum
 passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
 
 Die folgenden Installationsabschnitte gelten **nur für Dot 2 / BISCUIT**.

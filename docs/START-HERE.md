@@ -207,7 +207,13 @@ Speichern und Werte zurücklesen. Wakeword einstellen, eine harmlose Frage stell
 
 **Prüfpunkt:** Wakeword → verständliches STT-Transkript → Relay/Agent-Antwort →
 hörbare Ausgabe. Logs diesen Stufen zuordnen. Danach Setup-Seite schließen.
-**Der Sprachweg ist jetzt geprüft.** Weiter zur Geräteintegration; die Hauptaufgabe
+**Show 5 Gen 1 / CHECKERS: jetzt [Nachhören einrichten](../host/show-onset/README.md).**
+Direktmodus beibehalten. Erst die 5/60-Werte einstellen, dann nach Freigabe
+das Mikrofon-Add-on und den Host-Empfänger installieren. Die Werte allein
+verlängern eine laufende Nachfrage nicht. Eine Nachfrage ohne erneutes
+Weckwort über 10 Sekunden testen. Beim Dot diesen Show-Schritt überspringen.
+
+**Der Sprachweg ist nach diesen Tests geprüft.** Weiter zur Geräteintegration; die Hauptaufgabe
 Smart-Home-Steuerung ist damit noch nicht fertig.
 
 ## 7. Hauptaufgabe: Geräte integrieren und per Sprache steuern
@@ -315,6 +321,7 @@ bestanden sind.** Ein früherer Projektbericht ist kein Nachweis für eine neue 
       auf Port 8088 erreichbar; Namen, Räume, Gruppen und alle vorhandenen Fähigkeiten zugeordnet.
 - [ ] Gateway und Agent `voice` antworten; STT und TTS separat getestet; Relay erreichbar.
       Vor dem Flashen löst der Dry-Run einen Satz zum richtigen Ziel auf, ohne zu schalten.
+- [ ] Show: [5/60-Abnahme](../host/show-onset/README.md#4-abnahme) einschließlich Stille, langer Nachfrage, nativer Werkzeuge und Mikrofonstatus im Leerlauf bestanden.
 - [ ] WLAN, individueller Geräte-Schlüssel, Wakeword, deutscher Sprachdialog, hörbare Antwort und Nachhören geprüft.
 - [ ] Eindeutigen lokalen Befehl ohne Modell ausführen. Ausgangszustand erfassen, mit Freigabe
       schalten, reale Wirkung und Rückmeldung prüfen, Ausgangszustand wiederherstellen und prüfen.

@@ -1,0 +1,1 @@
+{"id":"jarvis-onset","version":"0.1.0","command":["onset"],"ports":[],"root":false,"memory_mb":24,"api":1,"capabilities":["voice.events","mic.listen","entities"],"entities":[{"domain":"sensor","id":"signal","name":"Jarvis Sprachbeginn","text":true}]}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Echo Show Jarvis onset signal (ESPHome)
+After=network-online.target
+[Service]
+EnvironmentFile=%h/.config/show-onset.env
+WorkingDirectory=%h/.local/share/show-onset
+ExecStart=%h/.local/share/show-onset/venv/bin/python -B -u receiver.py
+Restart=always
+RestartSec=8
+NoNewPrivileges=true
+LimitCORE=0
+UMask=0077
+[Install]
+WantedBy=default.target

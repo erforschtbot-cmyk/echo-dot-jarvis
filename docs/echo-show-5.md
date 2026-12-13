@@ -189,6 +189,12 @@ stoppen und anschließend dessen vorherigen Zustand wiederherstellen.
 
 ## 6. TECHO5 aus TWRP installieren
 
+Die folgenden v1.6.72-Beispiele dokumentieren die Erstinstallation.
+Für Abschnitt 9 ist der spätere **Originalstand v1.6.74 (3fe070e)** getestet.
+Vor dem Add-on die laufende Version prüfen; bei älterem Stand das reguläre
+signierte Update mit dem Besitzer abstimmen, nicht erneut flashen oder
+einen neueren Stand ungeprüft zurücksetzen.
+
 Bestehenden Checkout wiederverwenden. Nur bei einer **neuen Installation ohne
 Checkout**:
 
@@ -336,30 +342,19 @@ Konfigurationsauszug gesichert, deshalb bei einer Fortsetzung prüfen statt anne
 
 ### Nachhören und maximale Sprechdauer am Show (TECHO5 v1.6.74)
 
-Für „Hey Jarvis“ am Show **beide Zeiten getrennt einstellen**:
+Im Direktmodus **[Jarvis-Sprachbeginn vollständig einrichten](../host/show-onset/README.md)**.
+Für „Hey Jarvis“ (Slot 1) gelten `follow_up: 5`, `follow_ups: 0` (keine
+Rundenbegrenzung), `max_listen: 60` und `max_think: 90`. Die Zahlen allein
+reichen nicht. Erst Add-on und Empfänger melden den Sprachbeginn zurück.
 
-- **Nachhören nach einer Antwort (`follow_up`): 5 Sekunden.** So lange
-  hast du Zeit, ohne erneutes Weckwort mit einer Nachfrage anzufangen.
-  Erkennt der Show in dieser Zeit Sprache, startet die volle Sprechfrist neu.
-  Bei Stille endet das Nachhören. Mit `follow_ups: 0` ist die Zahl der
-  aufeinanderfolgenden Nachfragen unbegrenzt.
-- **Maximale Zuhörzeit („Max listening time“, `max_listen`): 60 Sekunden**
-  (Maximum, Standard: 15). Nach dem Weckwort läuft diese Frist ab dem
-  Start der Aufnahme. Sprich etwas vor Ablauf zu Ende, damit der Show die
-  abschließende Pause noch erkennt. Bei Zeitüberschreitung verwirft der
-  direkte Sprachmodus die Anfrage, bevor sie die Spracherkennung erreicht.
-  Bei kürzeren Fragen wartet der Show nicht die volle Minute ab.
-
-Beispiel für die Felder im bestehenden Weckwort-Eintrag (andere Werte beibehalten):
-
-```json
-{ "id": "hey_jarvis", "follow_up": 5, "follow_ups": 0, "max_listen": 60 }
-```
-
-**Test:** Nach der Antwort innerhalb von 5 Sekunden eine Nachfrage beginnen,
-länger als 15 Sekunden ohne längere Pause sprechen und prüfen, ob der Show
-auch den letzten Teil beantwortet. Danach 5 Sekunden schweigen: Für die
-nächste Frage sollte wieder „Hey Jarvis“ nötig sein.
+- **Nach der Antwort:** Innerhalb von 5 Sekunden anfangen. Bei erkanntem
+  Sprachbeginn erhält die Nachfrage eine neue Frist von bis zu 60 Sekunden.
+  Ohne Sprache schließt der Show nach 5 Sekunden.
+- **Nach dem Weckwort:** Die 60 Sekunden laufen bereits ab Aktivierung.
+  Bei eindeutiger Stille sendet der Empfänger nach rund 5 Sekunden ein
+  Endsignal. Bei Raumgeräuschen kann die Aufnahme länger offen bleiben.
+- **Satzende:** Die bisherige Pausenerkennung bleibt aktiv. Vor Ablauf der
+  Höchstdauer fertig sprechen, sonst kann die gesamte Anfrage verfallen.
 
 Weitere Einstellungen:
 
@@ -441,7 +436,7 @@ weder Hauswort noch unbestätigte Peer-Konfiguration.
 - [ ] Wakeword löst aus; eine harmlose Frage wird erkannt und hörbar beantwortet.
 - [ ] Im Geräte-/Relay-Log STT → Relay/Agent → TTS zugeordnet.
 - [ ] Smart-Home-Test nur an freigegebenem Gerät; Wirkung real prüfen und Vorzustand herstellen.
-- [x] Show: Nachhören auf 5 s und maximale Zuhörzeit auf 60 s eingestellt.
+- [x] Show: Mit Add-on und Empfänger eine 13,28 s lange Nachfrage beantwortet; ohne Sprache nach 5 s beendet.
 - [ ] Bei mehreren Geräten Abstimmung durch zeitgleiche Logs belegen.
 - [ ] Setup-Seite nach Abschluss sperren/schließen; Secrets nicht im Bericht ausgeben.
 - [ ] Pflicht: Vollbildkarten nach [eigener Anleitung](show-panel.md) getestet; eine Karte erscheint 60 s, danach die Uhr.
