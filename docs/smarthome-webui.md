@@ -411,8 +411,15 @@ einrichten. Sonst steht bei Gruppen „keine Sprachgeräte gefunden“.
 5. Mit der zugeordneten Echo-ID einen Dry-Run ausführen und alle Ziele prüfen.
 6. Dann am zugeordneten Echo den freigegebenen Gruppenbefehl testen.
 
+Ein Satz darf einen Einstieg behalten: „Ich schalte das Licht an“ und
+„Haltet das Licht aus“ zählen wie „Licht an“. Der Resolver prüft vor der Gruppe,
+ob ein echter Geräte- oder Raumname im Satz steht; ein Verb wie „Ich schalte“ gilt
+nicht als Raum. Steht ein Gerätename darin, geht der Befehl an dieses Gerät.
+
 Der Raumname allein ist keine Zuordnung. Entscheidend ist die Assistenten-ID,
-die der Relay aus dem Geräte-Token übergibt. Gruppen nicht unnötig überlappen lassen;
+die der Relay aus dem Geräte-Token übergibt. **Jedes** Sprachgerät braucht seinen
+eigenen Eintrag unter „Sprachassistent“; ein Gerät ohne Gruppe beantwortet
+„Licht an“ mit der Rückfrage, welches Licht gemeint ist. Gruppen nicht unnötig überlappen lassen;
 ein einzelner Befehl darf nicht ungewollt mehrere Aktoren schalten.
 
 ## 7. Neue Geräte und neue Fähigkeiten nachladen

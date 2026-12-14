@@ -49,11 +49,61 @@ def prepare(root):
         except Exception as exc:
             print('Display unavailable:', type(exc).__name__, file=sys.stderr)
 ''' + cli[i:]
+    # A sentence kept its lead-in ("Ich schalte das Licht an", "Haltet das Licht aus"):
+    # without a word list the group path refused it as an unknown thing and the answer
+    # became "which light?". Only the words of a plain on/off/dim sentence pass; any
+    # other noun still blocks the group.
+    old_gate = """    gruppe = groups.fuer_assistent(assistant)
+    if not gruppe:
+        return None
+"""
+    new_gate = old_gate + """    _erlaubt = {
+        "schalte", "schalt", "mach", "mache", "stelle", "stell", "dreh", "drehe",
+        "bitte", "mal", "doch", "den", "die", "das", "der", "dem", "ein", "eine",
+        "einen", "an", "aus", "ab", "alles", "alle", "licht", "lichter", "lampe",
+        "lampen", "beleuchtung", "steckdose", "steckdosen", "hier", "prozent",
+        "hell", "dunkel", "heller", "dunkler", "warm", "kalt", "maximum",
+        "minimum", "auf", "zu", "und", "im", "in", "es", "jetzt", "grad",
+        "graden", "deckenlicht", "raumlicht", "ich", "du", "wir", "ihr",
+        "haltet", "halte", "halt", "kann", "kannst", "koenntest", "moechte",
+        "möchte", "will", "willst", "soll", "sollst", "einmal", "kurz",
+        "schnell", "nun", "denn", "auch", "anmachen", "ausmachen", "machen",
+        "anmache", "ausmache", "einschalten", "ausschalten", "anbekommen",
+        "ausbekommen",
+    }
+    _sauber = str(text).lower().translate(str.maketrans(".,!?;:", "      ")).replace("%", " ")
+    _rest = [w for w in _sauber.split() if w not in _erlaubt and not w.isdigit()]
+    if _rest:
+        return None
+"""
+    if new_gate not in control:
+        if old_gate not in control:
+            raise SystemExit('Unexpected resolver: the group gate changed; inspect before merging')
+        control = control.replace(old_gate, new_gate, 1)
+
+    # The template matcher reads a leading verb as an area now and then
+    # ("Ich schalte ..." -> floor "Ich schalte"). Only a name that is really a device
+    # or a room may stop the group.
+    old_name = """        if erkannt_name.get(\"name\") or erkannt_name.get(\"area\"):
+            return None"""
+    new_name = """        bezeichner = erkannt_name.get(\"name\") or erkannt_name.get(\"area\")
+        if bezeichner:
+            try:
+                bekannt = bool(resolver.room_in(bezeichner)) or bool(
+                    resolver.match_devices(bezeichner, local_devices()))
+            except Exception:
+                bekannt = True
+            if bekannt:
+                return None"""
+    if new_name not in control:
+        if old_name not in control:
+            raise SystemExit('Unexpected resolver: the name check changed; inspect before merging')
+        control = control.replace(old_name, new_name, 1)
+
     # A room group that holds one device is that device: report it by name, with the
     # datapoint and the value it was given, so the page and the answer name the light
     # that was switched instead of the room it sits in. Groups of several devices keep
     # reporting the group.
-    control = files['control.py']
     old_return = '''    return {"group_name": gruppe["name"], "assignments": aufgaben,
             "device": gruppe["name"], "room": None,
             "action": intent.action or "set",
