@@ -1,5 +1,8 @@
 # Echo Dot und Show von null einrichten
 
+> Optional: [Show-Livefilter und Mehrgerätebetrieb](../host/show-guard/README.md) statt des einfachen Onset-Add-ons. Nicht beide Empfänger parallel starten.
+
+
 > **Nur Echo-Direktbetrieb – OpenClaw nicht patchen.** Keine Programmdateien von
 > OpenClaw ändern, keine XiaoZhi-Firmware, Bridge oder Patch-Skripte installieren.
 > Auch bei weiteren Sprachgeräten bleibt der Echo-Weg unabhängig. Nur die reguläre

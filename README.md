@@ -1,3 +1,5 @@
+> [Echo Show: Live-Audiofilter und Mehrgerätebetrieb](host/show-guard/README.md) – optionale Alternative zum einfachen Onset-Add-on.
+
 # Echo Dot 2 und Echo Show 5 → Jarvis (TECHO5, ohne Home Assistant)
 
 > **Nur Echo-Direktbetrieb – OpenClaw nicht patchen.** Keine Programmdateien von

@@ -29,7 +29,7 @@ PANEL = os.environ.get("ECHO_PANEL_URL", f"http://{SHOW_IP}:18090" if SHOW_IP el
 DEVICE_API = os.environ.get("ECHO_DEVICE_API", "http://127.0.0.1:8088/api/devices")
 PORT = int(os.environ.get("ECHO_DEVICE_EVENT_PORT", "18094"))
 SECONDS = int(os.environ.get("ECHO_DEVICE_SECONDS", "60"))
-HOLD = Path("/tmp/techo5-image-cycle/device-hold")
+HOLD = Path(os.environ.get("ECHO_PANEL_TMP", "/tmp/techo5-image-cycle")) / "device-hold"
 
 devices = []
 devices_ready = threading.Event()
@@ -495,7 +495,7 @@ def main():
         pass
     threading.Thread(target=load_devices, daemon=True).start()
     print("device display ready; API", DEVICE_API, "port", PORT, flush=True)
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("ECHO_DEVICE_BIND", "0.0.0.0"), PORT), Handler).serve_forever()
 
 
 if __name__ == "__main__":

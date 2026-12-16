@@ -1,0 +1,14 @@
+[Unit]
+Description=jarvis-filter
+After=network-online.target
+[Service]
+WorkingDirectory=%h/.config/jarvis-guard
+EnvironmentFile=%h/.config/jarvis-guard/filter.env
+ExecStart=%h/.local/share/jarvis-guard/venv/bin/python -Bu %h/.local/share/jarvis-guard/guard.py
+Restart=always
+RestartSec=8
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target

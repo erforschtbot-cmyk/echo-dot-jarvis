@@ -1,0 +1,13 @@
+[Unit]
+Description=jarvis-multi-relay
+After=network-online.target
+[Service]
+PrivateTmp=true
+ExecStart=/usr/bin/python3 -Bu %h/.local/share/jarvis-guard/server.py
+Restart=always
+RestartSec=8
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target

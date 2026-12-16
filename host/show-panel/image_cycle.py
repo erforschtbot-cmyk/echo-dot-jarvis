@@ -29,11 +29,11 @@ PANEL = os.environ.get("ECHO_PANEL_URL", f"http://{SHOW_IP}:18090" if SHOW_IP el
 EVENT_PORT = int(os.environ.get("ECHO_PANEL_EVENT_PORT", "18091"))
 SECONDS = int(os.environ.get("ECHO_PANEL_SECONDS", "60"))
 IMAGE_NAME = "card"
-TMP = Path("/tmp/techo5-image-cycle")
+TMP = Path(os.environ.get("ECHO_PANEL_TMP", "/tmp/techo5-image-cycle"))
 TMP.mkdir(parents=True, exist_ok=True)
 DEVICE_HOLD = TMP / "device-hold"
 # On/off lives outside /tmp so a reboot does not silently re-enable the cycle.
-STATE = Path.home()/'.local/state/echo-show-news/images.state'
+STATE = Path(os.environ.get("ECHO_IMAGES_STATE", Path.home()/".local/state/echo-show-news/images.state"))
 
 
 def images_on():
@@ -230,13 +230,20 @@ def publish(card):
 class EventHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         global deadline, remaining, pause_started
+        token_path = os.environ.get("ECHO_PANEL_TOKEN_FILE")
+        if token_path:
+            import hmac
+            expected = Path(token_path).read_bytes().strip()
+            supplied = self.headers.get("X-Panel-Token", "").encode()
+            if not expected or self.client_address[0] != SHOW_IP or not hmac.compare_digest(expected, supplied):
+                return self.send_error(403)
         n = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(n)
         try:
             d = json.loads(body)
         except Exception:
             d = {}
-        with open("/tmp/techo5-image-cycle/events.log", "a") as f:
+        with open(TMP / "events.log", "a") as f:
             f.write(json.dumps(d) + "\n")
         try:
             eid = str(d.get("id") or "")
@@ -281,7 +288,7 @@ class EventHandler(BaseHTTPRequestHandler):
 
 
 def serve_events():
-    ThreadingHTTPServer(("0.0.0.0", EVENT_PORT), EventHandler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("ECHO_PANEL_BIND", "0.0.0.0"), EVENT_PORT), EventHandler).serve_forever()
 
 
 def next_boundary(now, allow_current=True):

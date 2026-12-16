@@ -1,0 +1,13 @@
+[Unit]
+Description=jarvis-device@
+After=network-online.target
+[Service]
+EnvironmentFile=%h/.config/jarvis-guard/%i.env
+ExecStart=%h/.local/share/jarvis-guard/venv/bin/python -Bu %h/.local/share/jarvis-guard/show-panel/device_show.py
+Restart=always
+RestartSec=8
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target
