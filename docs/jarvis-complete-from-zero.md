@@ -44,3 +44,7 @@ Der Relay setzt diese ID als `OPENCLAW_VOICE_DEVICE_ID` nur für den Resolver.
 Dadurch kann die Webseite beide Echos einer Gruppe zuordnen und „Licht an“
 ohne Gerätenamen auflösen. Fehlt die Zuordnung, funktionieren benannte Befehle
 weiterhin; raumlose Gruppenbefehle nicht.
+
+## Echo Show 8
+
+[Zusätzliches Geräteprofil und Bildkarten mit 1280 × 800 Pixeln](../host/show-guard/README.md#echo-show-8-crown-als-weiteres-gerät)

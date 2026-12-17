@@ -16,7 +16,8 @@ PORT = int(os.environ.get("ECHO_SHOW_MIX_PORT", "18081"))
 DIR = Path(os.environ.get("ECHO_SHOW_MIX_DIR", str(Path.home()/".cache/echo-show-news")))
 GAP = int(os.environ.get("ECHO_SHOW_MIX_GAP", "300"))
 SECONDS = int(os.environ.get("ECHO_SHOW_MIX_SECONDS", "60"))
-W, H = 960, 480
+SHOW8 = os.getenv("ECHO_SHOW_FORMAT") == "1280x800"
+W, H = (1280, 800) if SHOW8 else (960, 480)
 FONT = "/usr/share/fonts/TTF/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
 UA = {"User-Agent": "Mozilla/5.0 EchoShowMix/1.0"}
@@ -94,7 +95,7 @@ def wiki_image():
 def wiki_thumb(title):
     try:
         q = urllib.parse.quote(title.replace(" ", "_"), safe="")
-        u = ("https://de.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&pithumbsize=960&titles=" + q)
+        u = ("https://de.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&pithumbsize=" + str(W) + "&titles=" + q)
         d = json.loads(get(u))
         pages = d.get("query", {}).get("pages", {})
         for page in pages.values():
@@ -138,6 +139,9 @@ def history():
 
 SOURCES = [tagesschau, sportschau, filmstarts, serienjunkies, rezept, wiki_image, dyk, history, zdf, spiegel, zeit, taz, moviepilot]
 
+def px(n):
+    return round(n * W / 960)
+
 def render(card):
     img = None
     if card.get("image"):
@@ -145,40 +149,40 @@ def render(card):
         except Exception: img = None
     if img is not None:
         ov = Image.new("RGBA", (W,H), (0,0,0,0)); od = ImageDraw.Draw(ov)
-        for y in range(H-230, H): od.rectangle([0,y,W,y+1], fill=(0,0,0,int(225*(y-(H-230))/230)))
+        for y in range(H-px(230), H): od.rectangle([0,y,W,y+1], fill=(0,0,0,int(225*(y-(H-px(230)))/px(230))))
         img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB"); d = ImageDraw.Draw(img)
-        d.rectangle([0,0,300,44], fill=card["accent"])
-        d.text((16,8), card["label"], font=ImageFont.truetype(BOLD,24), fill="white")
-        y = H-190
-        ft = ImageFont.truetype(BOLD,30)
-        for line in wrap(d, card["title"], ft, W-48, 2): d.text((24,y),line,font=ft,fill="white"); y+=38
+        d.rectangle([0,0,px(300),px(44)], fill=card["accent"])
+        d.text((16,8), card["label"], font=ImageFont.truetype(BOLD,px(24)), fill="white")
+        y = H-px(190)
+        ft = ImageFont.truetype(BOLD,px(30))
+        for line in wrap(d, card["title"], ft, W-px(48), 2): d.text((px(24),y),line,font=ft,fill="white"); y+=px(38)
         if card.get("text"):
-            fd = ImageFont.truetype(FONT,20)
-            for line in wrap(d, card["text"], fd, W-48, 3): d.text((24,y),line,font=fd,fill=(215,225,240)); y+=25
+            fd = ImageFont.truetype(FONT,px(20))
+            for line in wrap(d, card["text"], fd, W-px(48), 3): d.text((px(24),y),line,font=fd,fill=(215,225,240)); y+=px(25)
     else:
         img = Image.new("RGB",(W,H),(12,18,30)); d = ImageDraw.Draw(img)
         d.rectangle([0,0,14,H], fill=card["accent"])
-        d.text((40,30), card["label"], font=ImageFont.truetype(BOLD,26), fill=card["accent"])
-        y = 90
+        d.text((40,px(30)), card["label"], font=ImageFont.truetype(BOLD,px(26)), fill=card["accent"])
+        y = 235 if SHOW8 else 90
         if card["label"] == "SCHON GEWUSST?":
-            ft = ImageFont.truetype(BOLD,26); d.text((40,y), card["title"], font=ft, fill="white"); y += 50
-            fd = ImageFont.truetype(FONT,22)
+            ft = ImageFont.truetype(BOLD,px(26)); d.text((40,y), card["title"], font=ft, fill="white"); y += px(50)
+            fd = ImageFont.truetype(FONT,px(22))
             for line in card["text"].split("\n"):
-                for l in wrap(d, "• "+line, fd, W-80, 2): d.text((40,y),l,font=fd,fill=(220,228,240)); y+=32
+                for l in wrap(d, "• "+line, fd, W-80, 2): d.text((40,y),l,font=fd,fill=(220,228,240)); y+=px(32)
         else:
-            ft = ImageFont.truetype(BOLD,30)
-            for line in wrap(d, card["title"], ft, W-80, 3): d.text((40,y),line,font=ft,fill="white"); y+=38
+            ft = ImageFont.truetype(BOLD,px(30))
+            for line in wrap(d, card["title"], ft, W-80, 3): d.text((40,y),line,font=ft,fill="white"); y+=px(38)
             if card.get("text"):
-                fd = ImageFont.truetype(FONT,21)
-                for line in wrap(d, card["text"], fd, W-80, 6): d.text((40,y),line,font=fd,fill=(200,212,230)); y+=27
+                fd = ImageFont.truetype(FONT,px(21))
+                for line in wrap(d, card["text"], fd, W-80, 6): d.text((40,y),line,font=fd,fill=(200,212,px(230))); y+=px(27)
     # Time badge on every card, top right: the render time, accurate to the minute.
     tb = datetime.now().strftime("%H:%M")
-    tf = ImageFont.truetype(BOLD, 24)
+    tf = ImageFont.truetype(BOLD, px(24))
     tw = d.textlength(tb, font=tf)
     # Leave room for TECHO5's own close button at the top right.
-    right = W - 76
-    d.rectangle([right-tw-12, 12, right, 48], fill=(0, 0, 0))
-    d.text((right-tw, 17), tb, font=tf, fill="white")
+    right = W - px(76)
+    d.rectangle([right-tw-12, 12, right, px(48)], fill=(0, 0, 0))
+    d.text((right-tw, px(17)), tb, font=tf, fill="white")
     out = DIR / "mix.png"; img.save(out); return out
 
 def serve():

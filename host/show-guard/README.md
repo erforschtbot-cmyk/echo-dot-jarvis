@@ -155,3 +155,28 @@ bei angehaltenem Daemon nur die abweichenden Dateien durch die Originale der
 eigenen Firmware ersetzen, Hold freigeben und die neue Meldung `wake word
 ready slot=1 id=hey_jarvis` sowie Prüfsummen kontrollieren. Keine persönlichen
 Aufnahmen, Modelle oder Schlüssel ins Repository legen.
+
+## Echo Show 8 (Crown) als weiteres Gerät
+
+Für den Show 8 eine eigene Instanz wie für Show 2 einrichten: eigene
+Geräte-ID, Schlüssel, freie Ports, Cache- und Zustandsverzeichnisse verwenden.
+In der Datei `~/.config/jarvis-guard/show8.env` zusätzlich
+`ECHO_SHOW_FORMAT=1280x800` setzen und
+`systemctl --user restart jarvis-cards@show8.service` ausführen.
+Ohne diese Variable bleiben Show-5-Karten bei 960 × 480 Pixeln.
+
+Der Sprachserver liest optional `~/.config/jarvis-relay/profiles.json`.
+Die Liste ersetzt die beiden Standardprofile vollständig (1–8 Profile).
+Die bisherigen Einträge aus DEFAULT_PROFILES in server.py mit absoluten
+Pfaden übernehmen und z. B. folgenden Eintrag ergänzen:
+
+```json
+["/home/USER/.config/echo-show8/proxy.json", "http://127.0.0.1:18114",
+ "/home/USER/.local/state/echo-show8-news/images.state",
+ "/home/USER/.local/state/echo-show8-relay/latency.jsonl", ["echo-show-8"]]
+```
+
+USER, Panel-Adresse und Geräte-ID anpassen. Die IDs müssen genau den
+Schlüsseln von device_tokens der jeweiligen proxy.json entsprechen.
+Nach dem Neustart von jarvis-multi-relay.service je Gerät die eigene
+Anmeldung und die Ablehnung fremder Schlüssel testen.

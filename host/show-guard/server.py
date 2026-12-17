@@ -414,20 +414,49 @@ class Handler(BaseHTTPRequestHandler):
 
 
 HOME = pathlib.Path.home()
-profiles = [(CFG, 'http://127.0.0.1:18094', IMAGES, LAT),
- (HOME/'.config/echo-show2/proxy.json', 'http://127.0.0.1:18104', HOME/'.local/state/echo-show2-news/images.state', HOME/'.local/state/echo-show2-relay/latency.jsonl')]
+DEFAULT_PROFILES = [
+ [str(CFG), 'http://127.0.0.1:18094', str(IMAGES), str(LAT), ['echo-dot-2', 'echo-show-5']],
+ [str(HOME/'.config/echo-show2/proxy.json'), 'http://127.0.0.1:18104',
+  str(HOME/'.local/state/echo-show2-news/images.state'),
+  str(HOME/'.local/state/echo-show2-relay/latency.jsonl'), ['echo-show-5-2']],
+]
+PROFILES = HOME/'.config/jarvis-relay/profiles.json'
+
+
+def load_profiles():
+    """Device profiles from PROFILES, else the two that shipped with this host."""
+    try:
+        raw = json.loads(PROFILES.read_text())
+    except FileNotFoundError:
+        raw = DEFAULT_PROFILES
+    if not isinstance(raw, list) or not 1 <= len(raw) <= 8:
+        raise ValueError('profiles')
+    out = []
+    for item in raw:
+        if not isinstance(item, list) or len(item) != 5:
+            raise ValueError('profile shape')
+        cfg, panel, images, latency, allowed = item
+        if not isinstance(allowed, list) or not allowed or not all(isinstance(x, str) for x in allowed):
+            raise ValueError('profile devices')
+        out.append((pathlib.Path(cfg), panel, pathlib.Path(images), pathlib.Path(latency), set(allowed)))
+    return out
+
+
+profiles = load_profiles()
 def create(local=False):
     servers=[]
     seen=set()
-    for profile, allowed in zip(profiles, ({'echo-dot-2','echo-show-5'},{'echo-show-5-2'})):
-        cfg=json.loads(profile[0].read_text())
-        if set(cfg['device_tokens']) != allowed: raise ValueError('missing device')
+    for profile in profiles:
+        path, panel, images, latency, allowed = profile
+        cfg=json.loads(path.read_text())
+        if set(cfg['device_tokens']) != allowed:
+            raise ValueError('profile devices do not match its configuration')
         for device, token in cfg['device_tokens'].items():
             if token in seen or identify_device(cfg, 'Bearer ' + token) != device:
                 raise ValueError('invalid or duplicate device credential')
             seen.add(token)
         server=ThreadingHTTPServer(('127.0.0.1',0) if local else (cfg['bind'],cfg['port']),Handler)
-        server.profile=profile
+        server.profile=(path, panel, images, latency)
         server.allowed=allowed
         servers.append(server)
     return servers
