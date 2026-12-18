@@ -366,6 +366,23 @@ Weitere Einstellungen:
 - „Danke“ als garantierter Abbruch ist nicht belegt; nicht als feste Regel
   versprechen.
 
+### Praxistest am 18.12.2026: Nachhören ohne Gespräch beenden
+
+Am Echo Show 5 endete das Nachhören im Alltag offenbar von selbst, als kein
+weiteres Gespräch erkennbar war. Der Show blieb still, statt „Ich bin still“
+vorzulesen und damit die nächste Zuhörrunde zu starten.
+
+Im lokal getesteten Setup bekommt die KI vor ihrer Antwort die Anweisung:
+Wenn weder eine Frage noch ein Auftrag vorliegt und es nichts zu sagen gibt,
+antworte ausschließlich mit `Still.`. Das Relay übersetzt dieses Signal in
+leeren Antworttext. So kann TECHO5 die Runde ohne Sprachausgabe und ohne
+erneutes Nachhören beenden. Normale Rückfragen bleiben möglich.
+
+Separater Relay-Test mit `Mm-hmm.`: HTTP 200, leerer `content` und das
+Logereignis `show_silent_end`. Das belegt den Signalweg bis zum Relay-Ausgang,
+nicht die Erkennung jedes Hintergrundgeräuschs. Die Beobachtung bezieht sich
+auf den lokalen Relay-Stand, nicht auf die Firmware allein.
+
 ### „Wer am besten hört, antwortet“ – zwei verschiedene Dinge
 
 Hier wurden zwei Mechanismen vermischt. Nur einer war im beobachteten Test aktiv.
