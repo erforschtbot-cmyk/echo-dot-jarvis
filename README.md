@@ -1,3 +1,5 @@
+> [Echo Show 5 Gen 1 + 2: Amazon-„Computer“, TECHO5 v1.6.83 und Abnahme](docs/show-computer.md)
+
 > [Echo Show: Live-Audiofilter und Mehrgerätebetrieb](host/show-guard/README.md) – optionale Alternative zum einfachen Onset-Add-on.
 
 # Echo Dot 2 und Echo Show 5 → Jarvis (TECHO5, ohne Home Assistant)
@@ -37,7 +39,7 @@ passenden Detailkapitel und nennt den Prüfpunkt vor dem nächsten Schritt.
 
 Die folgenden Installationsabschnitte gelten **nur für Dot 2 / BISCUIT**.
 Für **Show 5 Gen 1 / CHECKERS** ausschließlich die [Show-Anleitung](docs/echo-show-5.md)
-verwenden. Andere Generationen sind hier kein abgenommener Installationsweg.
+verwenden. Gen 2 hat einen separaten Einstieg (oben).
 
 Weitere Referenzen: [Host-Dienste](docs/host-services.md), [Relay](relay/README.md),
 [Geräteverwaltung](docs/smarthome-webui.md), [Show-Anzeige](docs/show-panel.md),

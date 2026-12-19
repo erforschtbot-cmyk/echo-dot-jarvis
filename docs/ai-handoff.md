@@ -1,3 +1,5 @@
+> [Echo Show 5 Gen 1 + 2: Amazon-„Computer“, TECHO5 v1.6.83 und Abnahme](show-computer.md)
+
 # Einstieg für eine KI ohne vorherigen Chat
 
 **Abschluss:** [Pflichtliste für jedes vorhandene Gerät](START-HERE.md#pflichtliste) vollständig abarbeiten.
@@ -6,7 +8,7 @@
 
 Dieses Repository baut eine Alexa-ähnliche lokale Smart-Home-Sprachsteuerung
 mit zentraler Geräteverwaltung auf Port 8088. Dokumentierte TECHO5-Endgeräte:
-**Echo Dot 2 / BISCUIT** und **Echo Show 5 Gen 1 / CHECKERS**. Keine Home-Assistant-
+**Echo Dot 2 / BISCUIT** und **Echo Show 5 Gen 1 / CHECKERS und Gen 2 / CRONOS**. Keine Home-Assistant-
 Abhängigkeit. Nur den direkten Echo-Weg verwenden. Keine OpenClaw-Programmdateien ändern.
 Der Repo-Name `echo-dot-jarvis` bleibt aus Kompatibilitätsgründen bestehen.
 

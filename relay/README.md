@@ -224,3 +224,16 @@ bereits ausgeführt sein. Zustand prüfen, um Doppelschaltungen zu vermeiden.
   daher im LAN nicht Ende-zu-Ende geschützt: Netz isolieren, keine fremden Clients.
 - Geräte-/STT-Logs können Sprachinhalte enthalten, auch wenn der Relay keine Texte
   protokolliert. Vor dem Teilen bereinigen.
+
+## Show: Nachhören bei Gesprächsende beenden
+
+Optional in der privaten `proxy.json` neben `device_tokens` das Feld
+`"silent_show_ids": ["echo-show-1", "echo-show-2"]` ergänzen. Nur tatsächlich eingerichtete
+Show-IDs eintragen. Ohne Liste keine Änderung. Dienst nach Sicherung neu starten und mit
+`systemctl --user status echo-dot-jarvis-proxy.service` den laufenden Pfad kontrollieren.
+Bei letzter User-Nachricht auf dem Agentenweg erhält die KI die Regel `Still.`. Das Relay
+ersetzt ausschließlich alleinstehende Schweigeantworten ohne Tool-Aufruf durch leeren Text
+(`show_silent_end`). Reserviertes Signal: Auch absichtlich angefordertes „Still.“ wird ausgefiltert.
+Keine Abschaltung laufender Audioausgabe. Eine Frage und danach eine belanglose Äußerung testen;
+nur bei leerer Antwort darf kein weiteres Nachhören starten. Rückweg: Feld entfernen, neu starten.
+Offline: `python3 tools/test_show_silence.py` aus dem Projektstamm.

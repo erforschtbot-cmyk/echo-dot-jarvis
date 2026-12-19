@@ -1,5 +1,11 @@
 # Dokumentationsprüfung: Neuaufbau ohne Chatkontext
 
+## Nachtrag 19.12.2026
+
+[Beide Show 5 und Amazon-Computer](show-computer.md): Import mit beiden gepinnten Paketen geprüft, erzeugte system-Verzeichnisse bytegleich mit den Installationsquellen. Relay-Schweigefilter als Opt-in, nicht automatisch aktiv. 16 Offline-Tests bestanden. Kein erneuter Werksflash oder kompletter Neuaufbau. Der öffentliche Standard-Relay ist kein Abbild privater Mehrport-Dienste: je Show eigene ID, gleiche Basis-URL möglich; getrennte Panel- und Erinnerungsrouten nicht voraussetzen.
+
+## Historischer Ausgangsstand
+
 Stand: **2026-12-12**, Ausgangsstand `5ddfb93`. Geprüft wurden README,
 alle Dokumentationskapitel, Konfigurations-/Unit-Beispiele und die dafür
 maßgeblichen Installer-, Relay- und Panel-Codepfade. Voraussetzung: OpenClaw

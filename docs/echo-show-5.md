@@ -1,3 +1,5 @@
+> [Echo Show 5 Gen 1 + 2: Amazon-„Computer“, TECHO5 v1.6.83 und Abnahme](show-computer.md)
+
 # Echo Show 5 (1. Generation / CHECKERS) → Jarvis, ohne Home Assistant
 
 **Abschluss:** [Pflichtliste für jedes vorhandene Gerät](START-HERE.md#pflichtliste) vollständig abarbeiten.
@@ -367,6 +369,8 @@ Weitere Einstellungen:
   versprechen.
 
 ### Praxistest am 18.12.2026: Nachhören ohne Gespräch beenden
+
+Nachbau: [Schweigefilter je Show aktivieren](../relay/README.md#show-nachhören-bei-gesprächsende-beenden).
 
 Am Echo Show 5 endete das Nachhören im Alltag offenbar von selbst, als kein
 weiteres Gespräch erkennbar war. Der Show blieb still, statt „Ich bin still“

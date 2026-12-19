@@ -82,7 +82,7 @@ Erst die vollständige [Pflichtliste](#pflichtliste) entscheidet über den Absch
 
 ## 1. Bestand und Kompatibilität prüfen (noch nichts verändern)
 
-- Dokumentierter Hardwareweg: **Dot 2 / BISCUIT** oder **Show 5 Gen 1 / CHECKERS**.
+- Dokumentierter Hardwareweg: **Dot 2 / BISCUIT** oder **Show 5 Gen 1 / CHECKERS und Gen 2 / CRONOS**.
   Andere Generationen nicht nach diesen Flashbefehlen installieren.
 - Stock, TWRP oder bereits TECHO5? Ein funktionierendes TECHO5-Gerät nicht neu flashen.
 - Linux-Host: Python 3 mit venv, Git, curl; für Firmware zusätzlich adb, fastboot,
@@ -203,7 +203,11 @@ Prüfsummen → passende Fire-OS-Basis in beide Slots → TECHO5-Dry-Run → Ins
 **Vor dem Wipe sichern**, nicht erst auf das spätere Installer-Backup warten.
 Keine Show-Images benutzen.
 
-### B – Echo Show 5 Gen 1
+### B – Echo Show 5
+
+**Gen 2 oder bereits TECHO5 auf Gen 1/2:** [Board, Update und Amazon-Weckwort „Computer“](show-computer.md). Für Gen 2 keine CHECKERS-Dateien benutzen.
+
+**Nur Gen 1 ab Werk:**
 
 [Show-Anleitung, Abschnitte 1–7](echo-show-5.md): Board/Bootloader und passendes
 Unlock-Kit prüfen → freigegebener Unlock → Backup exportieren/verifizieren →
@@ -231,10 +235,12 @@ Setup-Seite am Gerät öffnen, Browser physisch freigeben. Eintragen:
 
 [Dot-Einstellungen](../README.md#9-schritt-6--dot-konfigurieren) oder
 [Show-Einstellungen](echo-show-5.md#8-sprach-backend-über-die-freigegebene-setup-seite).
-Speichern und Werte zurücklesen. Wakeword einstellen, eine harmlose Frage stellen.
+Speichern und Werte zurücklesen. Bei beiden Show 5 [Amazon-Computer](show-computer.md) wählen oder ein vorhandenes Weckwort einstellen, eine harmlose Frage stellen.
 
 **Prüfpunkt:** Wakeword → verständliches STT-Transkript → Relay/Agent-Antwort →
 hörbare Ausgabe. Logs diesen Stufen zuordnen. Danach Setup-Seite schließen.
+**Beide Show 5:** [Stilles Ende je ID aktivieren](../relay/README.md#show-nachhören-bei-gesprächsende-beenden). Für CRONOS bzw. beide Shows den [gemeinsamen Filter](../host/show-guard/README.md) statt des einfachen Onset-Add-ons wählen; dann den folgenden Onset-Absatz überspringen.
+
 **Show 5 Gen 1 / CHECKERS: jetzt [Nachhören einrichten](../host/show-onset/README.md).**
 Direktmodus beibehalten. Erst die 5/60-Werte einstellen, dann nach Freigabe
 das Mikrofon-Add-on und den Host-Empfänger installieren. Die Werte allein

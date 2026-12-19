@@ -173,6 +173,28 @@ def local_reminder(text):
         return None, None
 
 
+def silence_enabled(cfg, assistant):
+    ids = cfg.get('silent_show_ids')
+    return isinstance(ids, list) and assistant in ids and assistant in cfg.get('device_tokens', {})
+
+
+def silence_reply(out):
+    choices = out.get('choices') if isinstance(out, dict) else None
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        return False
+    msg = choices[0].get('message')
+    if not isinstance(msg, dict) or msg.get('role') != 'assistant':
+        return False
+    if msg.get('tool_calls') is not None or msg.get('function_call') is not None:
+        return False
+    text = msg.get('content')
+    if not isinstance(text, str) or re.sub(r'[^\w]+', ' ', text.casefold()).strip() not in (
+            'still', 'ich bin still', 'ich schweige', 'nichts zu sagen'):
+        return False
+    msg['content'] = ''
+    return True
+
+
 def route_home(messages, result, assistant):
     """No second attempt after a possible write. Never replay a model reply."""
     if (not result or result.get('ok') or result.get('failed') or result.get('datapoint')
@@ -374,6 +396,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, self.completion(
                     'Der Gerätestatus ist unklar. Ich wiederhole den Auftrag nicht.'))
 
+        quiet = silence_enabled(cfg, assistant)
+        if quiet and isinstance(messages[-1], dict) and messages[-1].get('role') == 'user':
+            body['messages'].insert(len(body['messages']) - 1, {
+                'role': 'system', 'content': 'Du sprichst über einen Echo Show. Wenn der Beitrag '
+                'kein Auftrag und keine Frage ist und du nichts zu sagen hast, antworte exakt '
+                'mit Still. Dann endet das Nachhören ohne Sprachausgabe.'})
         if not lock.acquire(False):
             return self.reply(429, {'error': 'voice turn already running'})
         lat('agent_start')
@@ -390,6 +418,8 @@ class Handler(BaseHTTPRequestHandler):
                 out = json.load(r)
                 status = r.status
             lat('agent_done')
+            if quiet and status == 200 and silence_reply(out):
+                lat('show_silent_end')
             self.reply(status, out)
         except urllib.error.HTTPError as e:
             status = e.code
